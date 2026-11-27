@@ -7,23 +7,27 @@
 namespace Sutunam\CmsDataSync\Block\Adminhtml\Widget;
 
 use Magento\Backend\Block\Widget\Context;
+use Sutunam\CmsDataSync\Block\Adminhtml\PostActionButtonTrait;
 use Sutunam\CmsDataSync\Helper\ApiHelper;
+use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
 
 class Instance extends \Magento\Widget\Block\Adminhtml\Widget\Instance
 {
+    use PostActionButtonTrait;
+
     /**
-     * @var \Sutunam\CmsDataSync\Helper\Config
+     * @var ConfigHelper
      */
     protected $configHelper;
 
     /**
-     * Construct
+     * Constructor
      *
-     * @param \Sutunam\CmsDataSync\Helper\Config $configHelper
+     * @param ConfigHelper $configHelper
      * @param Context $context
      */
     public function __construct(
-        \Sutunam\CmsDataSync\Helper\Config $configHelper,
+        ConfigHelper $configHelper,
         Context $context
     ) {
         $this->configHelper = $configHelper;
@@ -38,38 +42,31 @@ class Instance extends \Magento\Widget\Block\Adminhtml\Widget\Instance
     protected function _construct()
     {
         parent::_construct();
-        if ($this->configHelper->isEnabled()) {
+        // No button for an admin user who is not allowed to sync: the sync action would refuse it
+        if ($this->configHelper->isEnabled()
+            && $this->_authorization->isAllowed(ConfigHelper::ACL_RESOURCE_SYNC)
+        ) {
             $this->buttonList->add('push_all', [
                 'label' => __('Push all to %1', $this->configHelper->getSiteName()),
                 'class' => 'primary',
-                'on_click' => 'require([\'Magento_Ui/js/modal/confirm\'], function(confirm) {
-                confirm({
-                    title: "Confirmation",
-                    content: "Are you sure you want to sync all?",
-                    actions: {
-                        confirm: function () {
-                            setLocation("' . $this->getActionUrl(ApiHelper::REQUEST_SYNC_TYPE_PUSH) . '");
-                        },
-                        cancel: function () {}
-                    }
-                });
-            })'
+                // No inline handler: the UI button would otherwise go to the admin URL on click
+                'on_click' => '',
+                'data_attribute' => $this->getPostActionDataAttribute(
+                    $this->getActionUrl(ApiHelper::REQUEST_SYNC_TYPE_PUSH),
+                    (string)__('Are you sure you want to sync all?'),
+                    (string)__('Confirmation')
+                ),
             ]);
             $this->buttonList->add('pull_all', [
                 'label' => __('Pull all from %1', $this->configHelper->getSiteName()),
                 'class' => 'primary',
-                'on_click' => 'require([\'Magento_Ui/js/modal/confirm\'], function(confirm) {
-                confirm({
-                    title: "Confirmation",
-                    content: "Are you sure you want to sync all?",
-                    actions: {
-                        confirm: function () {
-                            setLocation("' . $this->getActionUrl(ApiHelper::REQUEST_SYNC_TYPE_PULL) . '");
-                        },
-                        cancel: function () {}
-                    }
-                });
-            })'
+                // No inline handler: the UI button would otherwise go to the admin URL on click
+                'on_click' => '',
+                'data_attribute' => $this->getPostActionDataAttribute(
+                    $this->getActionUrl(ApiHelper::REQUEST_SYNC_TYPE_PULL),
+                    (string)__('Are you sure you want to sync all?'),
+                    (string)__('Confirmation')
+                ),
             ]);
         }
     }

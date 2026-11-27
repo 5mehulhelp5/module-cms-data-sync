@@ -7,93 +7,93 @@
 namespace Sutunam\CmsDataSync\Controller\Adminhtml\Action;
 
 use Magento\Backend\App\Action;
-use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\ResultInterface;
-use Sutunam\CmsDataSync\Helper\ApiHelper;
-use Sutunam\CmsDataSync\Model\ProcessorFactory;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\User\Model\User;
+use Psr\Log\LoggerInterface;
+use Sutunam\CmsDataSync\Model\Queue\SyncPublisher;
+use Sutunam\CmsDataSync\Model\Queue\SyncRequestMessages;
 
-class SyncAll extends Action implements HttpGetActionInterface
+class SyncAll extends Action implements HttpPostActionInterface
 {
+    public const ADMIN_RESOURCE = 'Sutunam_CmsDataSync::cms_data_sync';
+
     /**
-     * @var ProcessorFactory
+     * @var SyncPublisher
      */
-    protected $processorFactory;
+    private $syncPublisher;
+
+    /**
+     * @var SyncRequestMessages
+     */
+    private $requestMessages;
+
+    /**
+     * @var LoggerInterface
+     */
+    private $logger;
 
     /**
      * Constructor
      *
      * @param Action\Context $context
-     * @param ProcessorFactory $processorFactory
+     * @param SyncPublisher $syncPublisher
+     * @param SyncRequestMessages $requestMessages
+     * @param LoggerInterface $logger
      */
     public function __construct(
         Action\Context $context,
-        ProcessorFactory $processorFactory
+        SyncPublisher $syncPublisher,
+        SyncRequestMessages $requestMessages,
+        LoggerInterface $logger
     ) {
-        $this->processorFactory = $processorFactory;
+        $this->syncPublisher = $syncPublisher;
+        $this->requestMessages = $requestMessages;
+        $this->logger = $logger;
         parent::__construct($context);
     }
 
     /**
-     * Execute
+     * Queue the pull/push of all items of a CMS type
      *
      * @return ResponseInterface|Redirect|(Redirect&ResultInterface)|ResultInterface
      */
     public function execute()
     {
-        $type = $this->getRequest()->getParam('type');
-        $action = $this->getRequest()->getParam('action');
+        $type = (string)$this->getRequest()->getParam('type');
+        $action = (string)$this->getRequest()->getParam('action');
         /** @var Redirect $resultRedirect */
         $resultRedirect = $this->resultFactory->create(ResultFactory::TYPE_REDIRECT);
+        $resultRedirect->setUrl($this->_redirect->getRefererUrl());
 
-        if (!$type || !$action) {
-            $this->messageManager->addErrorMessage(__('Request type/action is required'));
-            $resultRedirect->setUrl($this->_redirect->getRefererUrl());
+        if (!$this->syncPublisher->isValidRequest($type, $action)) {
+            $this->messageManager->addErrorMessage(__('Request type/action is invalid'));
             return $resultRedirect;
         }
 
         try {
-            $processor = $this->processorFactory->create($type, []);
-            $result = [];
-
-            if ($action == ApiHelper::REQUEST_SYNC_TYPE_PULL) {
-                $result = $processor->pullAll();
-            }
-
-            if ($action == ApiHelper::REQUEST_SYNC_TYPE_PUSH) {
-                $result = $processor->pushAll();
-            }
-            $message = [];
-            if ($createSuccess = $result['total_create_success']) {
-                $message[] = __('Create successfully %1 item(s)', $createSuccess);
-            }
-            if ($updateSuccess = $result['total_update_success']) {
-                $message[] = __('Update successfully %1 item(s)', $updateSuccess);
-            }
-
-            if ($message) {
-                $this->messageManager->addSuccessMessage(implode(', ', $message));
-            }
-
-            if ($totalFailed = $result['total_failed']) {
-                $message = __('Fail to sync %1 item(s)', $totalFailed);
-                $this->messageManager->addErrorMessage($message);
-            }
-            if ($result['error_message']) {
-                $this->messageManager->addError($result['error_message']);
-            }
-            if ($result['notice_message']) {
-                $this->messageManager->addNotice($result['notice_message']);
-            }
-            if ($result['success_message']) {
-                $this->messageManager->addSuccess($result['success_message']);
-            }
-        } catch (\Exception $e) {
+            $user = $this->_auth->getUser();
+            $result = $this->syncPublisher->publish(
+                $type,
+                $action,
+                null,
+                $user instanceof User ? (int)$user->getId() : 0,
+                $user instanceof User ? (string)$user->getUserName() : '',
+                $user instanceof User ? (string)$user->getInterfaceLocale() : ''
+            );
+            $this->requestMessages->add($result);
+        } catch (LocalizedException $e) {
+            $this->logger->error($e->getMessage(), ['type' => $type, 'action' => $action]);
             $this->messageManager->addErrorMessage($e->getMessage());
+        } catch (\Exception $e) {
+            $this->logger->critical($e->getMessage(), ['type' => $type, 'action' => $action]);
+            $this->messageManager->addErrorMessage(__('The sync request could not be queued: %1', $e->getMessage()));
         }
-        $resultRedirect->setUrl($this->_redirect->getRefererUrl());
+
         return $resultRedirect;
     }
 }

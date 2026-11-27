@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam (http://www.sutunam.com/)
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework-message-queue:etc/consumer.xsd">
+    <consumer name="sutunam.cms_data_sync" queue="sutunam.cms_data_sync.bulk" connection="db"
+              consumerInstance="Magento\Framework\MessageQueue\Consumer"
+              handler="Sutunam\CmsDataSync\Model\Queue\SyncConsumer::process" />
+</config>

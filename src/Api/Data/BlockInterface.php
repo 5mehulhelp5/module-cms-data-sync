@@ -25,6 +25,8 @@ interface BlockInterface extends \Magento\Cms\Api\Data\BlockInterface
 
     public const MEDIA = 'media';
 
+    public const SYNC_HASH = 'sync_hash';
+
     /**#@-*/
 
     /**
@@ -71,4 +73,19 @@ interface BlockInterface extends \Magento\Cms\Api\Data\BlockInterface
      * @return BlockInterface
      */
     public function setMedia(array $media);
+
+    /**
+     * Get the content hash computed by the host listing the item
+     *
+     * @return string|null
+     */
+    public function getSyncHash();
+
+    /**
+     * Set the content hash computed by the host listing the item
+     *
+     * @param string|null $syncHash
+     * @return BlockInterface
+     */
+    public function setSyncHash($syncHash);
 }

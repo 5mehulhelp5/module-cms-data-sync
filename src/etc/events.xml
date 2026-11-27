@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="cms_block_delete_after">
+        <observer name="sutunam_cms_data_sync_delete_history" instance="Sutunam\CmsDataSync\Observer\DeleteHistory"/>
+    </event>
+    <event name="cms_page_delete_after">
+        <observer name="sutunam_cms_data_sync_delete_history" instance="Sutunam\CmsDataSync\Observer\DeleteHistory"/>
+    </event>
+    <event name="widget_widget_instance_delete_after">
+        <observer name="sutunam_cms_data_sync_delete_history" instance="Sutunam\CmsDataSync\Observer\DeleteHistory"/>
+    </event>
+</config>

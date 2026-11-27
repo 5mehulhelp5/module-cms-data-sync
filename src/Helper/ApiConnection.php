@@ -6,17 +6,38 @@
 
 namespace Sutunam\CmsDataSync\Helper;
 
-use Laminas\Http\Client;
-use Laminas\Http\Client\Adapter\Curl;
-use Laminas\Http\Request;
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\RequestException;
 use Magento\Framework\App\Request\DataPersistor;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\UrlInterface;
+use Magento\Store\Model\Store;
+use Magento\Store\Model\StoreManagerInterface;
 use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
+use Sutunam\CmsDataSync\Model\Http\ClientFactory;
+use Sutunam\CmsDataSync\Model\SyncResultLogger;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerInterface;
 
+/**
+ * REST client of the remote host
+ *
+ * One Guzzle client is kept for the whole run: its cURL handles keep the connection to the remote host open
+ * between requests, instead of a new TCP and TLS connection for each request.
+ */
 class ApiConnection
 {
+    public const METHOD_GET = 'GET';
+
+    public const METHOD_POST = 'POST';
+
+    public const METHOD_PUT = 'PUT';
+
+    public const METHOD_DELETE = 'DELETE';
+
     public const REQUEST_RESPONSE_CODE_OK = 200;
 
     public const REQUEST_RESPONSE_CODE_UNAUTHORIZED = 401;
@@ -24,6 +45,36 @@ class ApiConnection
     public const API_INTEGRATION_ADMIN_TOKEN = 'integration/admin/token';
 
     public const RESTRICT_GET_ADMIN_TOKEN_RETRY_TIME = 3;
+
+    /**
+     * Maximum length of a response body copied into the log when debug log is disabled
+     */
+    private const LOG_BODY_MAX_LENGTH = 1000;
+
+    /**
+     * Seconds of an API request
+     */
+    private const REQUEST_TIMEOUT = 180;
+
+    /**
+     * Seconds of the admin token request
+     */
+    private const TOKEN_TIMEOUT = 30;
+
+    /**
+     * Seconds to open the connection to the remote host
+     */
+    private const CONNECT_TIMEOUT = 10;
+
+    /**
+     * Request header: host name of the site that sends the request (the source of a push in the sync history)
+     */
+    public const HEADER_SOURCE = 'X-Sutunam-Cms-Sync-Source';
+
+    /**
+     * Request header: admin user who started the sync on the site that sends the request
+     */
+    public const HEADER_REQUESTED_BY = 'X-Sutunam-Cms-Sync-Requested-By';
 
     /**
      * @var Config
@@ -51,6 +102,31 @@ class ApiConnection
     protected $logger;
 
     /**
+     * @var SyncResultLogger
+     */
+    private $resultLogger;
+
+    /**
+     * @var StoreManagerInterface
+     */
+    private $storeManager;
+
+    /**
+     * @var ClientFactory
+     */
+    private $clientFactory;
+
+    /**
+     * @var ClientInterface|null created on the first request, then reused
+     */
+    private $client;
+
+    /**
+     * @var Json
+     */
+    private $json;
+
+    /**
      * Constructor
      *
      * @param Config $configHelper
@@ -58,19 +134,31 @@ class ApiConnection
      * @param UrlInterface $url
      * @param DataPersistor $dataPersistor
      * @param LoggerInterface $logger
+     * @param SyncResultLogger $resultLogger
+     * @param StoreManagerInterface $storeManager
+     * @param ClientFactory $clientFactory
+     * @param Json $json
      */
     public function __construct(
         ConfigHelper $configHelper,
         ManagerInterface $messageManager,
         UrlInterface $url,
         DataPersistor $dataPersistor,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        SyncResultLogger $resultLogger,
+        StoreManagerInterface $storeManager,
+        ClientFactory $clientFactory,
+        Json $json
     ) {
         $this->configHelper = $configHelper;
         $this->messageManager = $messageManager;
         $this->url = $url;
         $this->dataPersistor = $dataPersistor;
         $this->logger = $logger;
+        $this->resultLogger = $resultLogger;
+        $this->storeManager = $storeManager;
+        $this->clientFactory = $clientFactory;
+        $this->json = $json;
     }
 
     /**
@@ -84,7 +172,7 @@ class ApiConnection
      * @throws \Exception
      */
     public function request(
-        $requestType = Request::METHOD_GET,
+        $requestType = self::METHOD_GET,
         $endpoint = null,
         $requestParams = [],
         $requestBody = []
@@ -114,51 +202,47 @@ class ApiConnection
             return $response;
         }
 
-        $targetUrl = $this->configHelper->getSiteUrl();
-
-        $requestEndpoint = $targetUrl . ConfigHelper::API_PREFIX . $endpoint;
-        $bearToken = 'Bearer ' . $accessToken;
-
-        $options = [
-            'adapter'   => Curl::class,
-            'curloptions' => [CURLOPT_FOLLOWLOCATION => true],
-            'timeout' => 180
-        ];
-
-        $client = new Client(
-            $requestEndpoint,
-            $options
-        );
-
-        $client->setHeaders([
-            'Authorization' => $bearToken,
+        $requestEndpoint = $this->configHelper->getSiteUrl() . ConfigHelper::API_PREFIX . $endpoint;
+        $headers = [
+            'Authorization' => 'Bearer ' . $accessToken,
             'Content-Type'  => 'application/json',
-        ]);
-
-        $client->setMethod($requestType);
-
+        ];
+        // Only a push needs them, for the sync history of the remote host: a read sends no admin user name
+        if ($requestType !== self::METHOD_GET) {
+            $headers = array_merge($headers, $this->getSyncContextHeaders());
+        }
+        $options = [
+            'headers' => $headers,
+            'timeout' => self::REQUEST_TIMEOUT,
+        ];
         if ($requestParams) {
-            $client->setParameterGet($requestParams);
+            $options['query'] = $requestParams;
         }
         if ($requestBody) {
-            $client->setRawBody(json_encode($requestBody));
+            $options['body'] = $this->json->serialize($requestBody);
         }
 
-        $client->setOptions($options);
-        $this->logRequest($requestType, $requestEndpoint, $requestParams, $requestBody);
+        $startedAt = microtime(true);
+        $responseRequest = $this->send($requestType, $requestEndpoint, $options, $startedAt);
+        $statusCode = $responseRequest->getStatusCode();
+        $responseBody = (string)$responseRequest->getBody();
+        $this->logResponse(
+            $requestType,
+            $requestEndpoint,
+            $statusCode,
+            $startedAt,
+            ['params' => $requestParams, 'body' => $requestBody],
+            $responseBody
+        );
 
-        $responseRequest = $client->send();
+        if (!$this->isSuccess($statusCode)) {
+            $response['message'] = __(
+                'Error: %1 %2',
+                $statusCode,
+                $this->getErrorMessage($responseBody)
+            );
 
-        if (!$responseRequest->isSuccess()) {
-            $response['message'] = __("Error: " . $responseRequest->getStatusCode()
-                . "\n" . json_decode($responseRequest->getBody())->message);
-            $this->logger->info(__(
-                "Response: \nHTTP Error: %1 \n %2",
-                $responseRequest->getStatusCode(),
-                $responseRequest->getBody()
-            ));
-
-            if ($responseRequest->getStatusCode() != self::REQUEST_RESPONSE_CODE_UNAUTHORIZED) {
+            if ($statusCode != self::REQUEST_RESPONSE_CODE_UNAUTHORIZED) {
                 return $response;
             }
 
@@ -171,10 +255,9 @@ class ApiConnection
             return $response;
         }
 
-        $response['data'] = json_decode($responseRequest->getBody(), true);
+        $response['data'] = $this->decode($responseBody, $requestEndpoint);
         $response['success'] = true;
         $this->dataPersistor->clear('retry_time');
-        $this->logger->info("Response: " . $responseRequest->getStatusCode() . " \n" . json_encode($response));
         return $response;
     }
 
@@ -219,43 +302,38 @@ class ApiConnection
             'password' => $password ?: $this->configHelper->getPassword()
         ];
 
-        $options = [
-            'adapter'   => Curl::class,
-            'curloptions' => [CURLOPT_FOLLOWLOCATION => true],
-            'timeout' => 30
-        ];
-
         $requestEndpoint = ($host_url ?: $this->configHelper->getSiteUrl())
             . ConfigHelper::API_PREFIX
             . self::API_INTEGRATION_ADMIN_TOKEN;
 
-        $client = new Client(
+        $startedAt = microtime(true);
+        // Never redirected: a redirect would send the password again, maybe to another host or over plain HTTP
+        $responseRequest = $this->send(self::METHOD_POST, $requestEndpoint, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => $this->json->serialize($requestBody),
+            'timeout' => self::TOKEN_TIMEOUT,
+            'allow_redirects' => false,
+        ], $startedAt);
+        $responseBody = (string)$responseRequest->getBody();
+        $isSuccess = $this->isSuccess($responseRequest->getStatusCode());
+        // Never log the password nor the returned token
+        $this->logResponse(
+            self::METHOD_POST,
             $requestEndpoint,
-            $options
+            $responseRequest->getStatusCode(),
+            $startedAt,
+            ['username' => $requestBody['username'], 'password' => '******'],
+            $isSuccess ? '******' : $responseBody
         );
-
-        $client->setHeaders([
-            'Content-Type'  => 'application/json',
-        ]);
-
-        $client->setMethod(Request::METHOD_POST);
-        $client->setRawBody(json_encode($requestBody));
-        $client->setOptions($options);
-        $this->logRequest($client->getMethod(), $requestEndpoint, [], $requestBody);
-
-        $responseRequest = $client->send();
-        if (!$responseRequest || !$responseRequest->isSuccess()) {
-            $this->logger->info("\nHTTP Error: " . $responseRequest->getStatusCode()
-                . "\n" . $responseRequest->getBody());
+        if (!$isSuccess) {
             return false;
         }
 
-        $this->logger->info(
-            "\nResponse: " . $responseRequest->getStatusCode()
-            . " \n" . json_encode($responseRequest->getBody())
-        );
-
-        $token = json_decode($responseRequest->getBody(), true);
+        $token = $this->decode($responseBody, $requestEndpoint);
+        if (!is_string($token) || $token === '') {
+            $this->logger->warning('The remote host returned no admin token: ' . $requestEndpoint);
+            return false;
+        }
         $this->dataPersistor->set('cmsdatasync/admin_token', $token);
         return $token;
     }
@@ -263,27 +341,251 @@ class ApiConnection
     /**
      * Log request header
      *
+     * @deprecated 1.2.0 Requests are logged with their response status and duration; bodies only in debug log
+     * @see self::logResponse()
      * @param string $requestType
-     * @param string $url
+     * @param string|null $url
      * @param array $requestParams
      * @param array $requestBody
      * @return void
      */
     public function logRequest(
-        $requestType = Request::METHOD_GET,
+        $requestType = self::METHOD_GET,
         $url = null,
         $requestParams = [],
         $requestBody = []
     ) {
-        $this->logger->info("\n=======================================================\n");
-        $request = "Request: \n";
-        $request .= $requestType . "\n";
-        $request .= $url . "\n";
-        $request .= "Request Params:\n";
-        $request .= json_encode($requestParams);
-        $request .= "\nRequest Body:\n";
-        $request .= json_encode($requestBody);
-        $request .= "\n";
-        $this->logger->info($request);
+        $this->logger->info(sprintf('%s %s', $requestType, (string)$url));
+    }
+
+    /**
+     * Reset the admin token retry counter, at the start of a sync run
+     *
+     * @return void
+     */
+    public function resetRetryCount(): void
+    {
+        $this->dataPersistor->clear('retry_time');
+    }
+
+    /**
+     * Send a request, and log it when no response comes back (timeout, DNS, connection refused...)
+     *
+     * HTTP error statuses are returned as responses, not thrown.
+     *
+     * @param string $method
+     * @param string $url
+     * @param array $options Guzzle request options
+     * @param float $startedAt
+     * @return ResponseInterface
+     * @throws \Exception the transport error, after it is logged
+     */
+    private function send(string $method, string $url, array $options, float $startedAt): ResponseInterface
+    {
+        try {
+            return $this->getClient()->request($method, $url, $options);
+        } catch (\Exception $e) {
+            $this->logger->warning(
+                sprintf(
+                    '%s %s -> no response (%d ms): %s',
+                    $method,
+                    $url,
+                    (microtime(true) - $startedAt) * 1000,
+                    $e->getMessage()
+                ),
+                ['exception' => get_class($e)]
+            );
+            throw $e;
+        }
+    }
+
+    /**
+     * Get the HTTP client, created once so that its connections are reused
+     *
+     * Redirects keep the method and the body of the request (strict), as cURL did with the Laminas client: a PUT
+     * redirected as a GET would read the remote item and report a push that changed nothing. As they also keep the
+     * body (the content pushed), they are followed only on the same host, and never from HTTPS to HTTP.
+     *
+     * @return ClientInterface
+     */
+    private function getClient(): ClientInterface
+    {
+        if ($this->client === null) {
+            $this->client = $this->clientFactory->create([
+                'allow_redirects' => [
+                    'max' => 5,
+                    'strict' => true,
+                    'referer' => false,
+                    'protocols' => ['https', 'http'],
+                    'on_redirect' => function (
+                        RequestInterface $request,
+                        ResponseInterface $response,
+                        UriInterface $uri
+                    ): void {
+                        $this->checkRedirect($request, $response, $uri);
+                    },
+                ],
+                'connect_timeout' => self::CONNECT_TIMEOUT,
+                'http_errors' => false,
+            ]);
+        }
+
+        return $this->client;
+    }
+
+    /**
+     * Refuse a redirect to another host, or from HTTPS to plain HTTP
+     *
+     * A redirect from HTTP to HTTPS on the same host is followed.
+     *
+     * @param RequestInterface $request the request that was redirected
+     * @param ResponseInterface $response the redirect response
+     * @param UriInterface $target the redirect target
+     * @return void
+     * @throws RequestException when the redirect is refused, so the request fails
+     */
+    private function checkRedirect(RequestInterface $request, ResponseInterface $response, UriInterface $target): void
+    {
+        $source = $request->getUri();
+        $sameHost = strtolower($source->getHost()) === strtolower($target->getHost());
+        $downgrade = $source->getScheme() === 'https' && $target->getScheme() !== 'https';
+        // The port may change only with the scheme (http:80 -> https:443)
+        $samePort = $source->getScheme() !== $target->getScheme() || $source->getPort() === $target->getPort();
+        if ($sameHost && !$downgrade && $samePort) {
+            return;
+        }
+
+        throw new RequestException(
+            sprintf('Redirect from %s to %s refused: only the same host is followed', $source, $target),
+            $request,
+            $response
+        );
+    }
+
+    /**
+     * Decode a JSON response body, null when it is not JSON
+     *
+     * @param string $body
+     * @param string|null $url URL of the request, to log a body that is not JSON; null when it is expected (an
+     *     error page, already logged with its response)
+     * @return mixed
+     */
+    private function decode(string $body, ?string $url)
+    {
+        try {
+            return $this->json->unserialize($body);
+        } catch (\InvalidArgumentException $e) {
+            if ($url !== null) {
+                $this->logger->warning('The remote host answered with a body that is not JSON: ' . $e->getMessage(), [
+                    'url' => $url,
+                    'response' => mb_substr($body, 0, self::LOG_BODY_MAX_LENGTH),
+                ]);
+            }
+            return null;
+        }
+    }
+
+    /**
+     * Check whether an HTTP status is a success (2xx)
+     *
+     * @param int $statusCode
+     * @return bool
+     */
+    private function isSuccess(int $statusCode): bool
+    {
+        return $statusCode >= 200 && $statusCode < 300;
+    }
+
+    /**
+     * Log one line per request; the bodies only when the debug log is enabled
+     *
+     * A failed response body is always logged, truncated, to keep the reason of the failure.
+     *
+     * @param string $method
+     * @param string $url
+     * @param int $statusCode
+     * @param float $startedAt
+     * @param array $request request data, without credentials
+     * @param string $responseBody
+     * @return void
+     */
+    private function logResponse(
+        string $method,
+        string $url,
+        int $statusCode,
+        float $startedAt,
+        array $request,
+        string $responseBody
+    ): void {
+        $line = sprintf('%s %s -> %d (%d ms)', $method, $url, $statusCode, (microtime(true) - $startedAt) * 1000);
+
+        if ($this->configHelper->isDebugLog()) {
+            $this->logger->info($line, ['request' => $request, 'response' => $responseBody]);
+            return;
+        }
+        if ($statusCode >= 400) {
+            $this->logger->info($line, ['response' => mb_substr($responseBody, 0, self::LOG_BODY_MAX_LENGTH)]);
+            return;
+        }
+        $this->logger->info($line);
+    }
+
+    /**
+     * Get a readable error message from an error response body
+     *
+     * The body is JSON for Magento API errors, but HTML for gateway errors (502, 504...).
+     *
+     * @param string $body
+     * @return string
+     */
+    private function getErrorMessage(string $body): string
+    {
+        // An HTML error page (502, 504...) is expected here: its body is already logged with the response
+        $decoded = $this->decode($body, null);
+        if (is_array($decoded) && isset($decoded['message']) && is_string($decoded['message'])) {
+            $message = $decoded['message'];
+            foreach ((array)($decoded['parameters'] ?? []) as $key => $value) {
+                if (is_scalar($value)) {
+                    $placeholder = is_int($key) ? '%' . ($key + 1) : '%' . $key;
+                    $message = str_replace($placeholder, (string)$value, $message);
+                }
+            }
+
+            return $message;
+        }
+
+        $text = trim((string)preg_replace('/\s+/', ' ', strip_tags($body)));
+
+        return mb_substr($text, 0, 200);
+    }
+
+    /**
+     * Headers telling the remote host where a push comes from, kept in its sync history
+     *
+     * @return array<string, string>
+     */
+    private function getSyncContextHeaders(): array
+    {
+        $headers = [];
+        // The storefront host, as configured on the remote host: the admin base URL can have its own domain
+        try {
+            $store = $this->storeManager->getDefaultStoreView();
+            $baseUrl = $store instanceof Store ? (string)$store->getBaseUrl() : '';
+        } catch (\Exception $e) {
+            $this->logger->warning('Cannot get the base URL for the sync source header: ' . $e->getMessage());
+            $baseUrl = '';
+        }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction
+        $host = (string)parse_url($baseUrl, PHP_URL_HOST);
+        if ($host !== '') {
+            $headers[self::HEADER_SOURCE] = $host;
+        }
+        $requestedBy = trim($this->resultLogger->getRequestedBy());
+        if ($requestedBy !== '') {
+            // Encoded: a header value is ASCII, an admin user name may not be
+            $headers[self::HEADER_REQUESTED_BY] = rawurlencode($requestedBy);
+        }
+
+        return $headers;
     }
 }

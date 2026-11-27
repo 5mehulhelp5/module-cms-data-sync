@@ -22,10 +22,15 @@ use Magento\Cms\Model\ResourceModel\Block\CollectionFactory as BlockCollectionFa
 use Magento\Framework\Api\SearchCriteria\CollectionProcessorInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Api\SearchCriteriaInterface;
+use Sutunam\CmsDataSync\Helper\ApiHelper;
+use Psr\Log\LoggerInterface;
+use Sutunam\CmsDataSync\Model\Content\HashProvider;
+use Sutunam\CmsDataSync\Model\History\HistoryRecorder;
+use Sutunam\CmsDataSync\Model\History\RequesterResolver;
 
 /**
  * Default block repo impl.
- * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 class BlockRepository implements SutunamBlockRepositoryInterface
 {
@@ -80,6 +85,33 @@ class BlockRepository implements SutunamBlockRepositoryInterface
     private $blockFactory;
 
     /**
+     * @var ContentCodec
+     */
+    private $contentCodec;
+
+    /**
+     * @var HistoryRecorder
+     */
+    private $historyRecorder;
+
+    /**
+     * @var RequesterResolver
+     */
+    private $requesterResolver;
+
+    /**
+     * @var HashProvider
+     */
+    private $hashProvider;
+
+    /**
+     * @var LoggerInterface
+     */
+    private $logger;
+
+    /**
+     * Constructor
+     *
      * @param BlockCollectionFactory $blockCollectionFactory
      * @param SutunamBlockSearchResultsInterfaceFactory $sutunamSearchResultsFactory
      * @param SutunamDataHelper $sutunamDataHelper
@@ -90,6 +122,11 @@ class BlockRepository implements SutunamBlockRepositoryInterface
      * @param ResourceBlock $resource
      * @param CollectionProcessorInterface $collectionProcessor
      * @param BlockFactory $blockFactory
+     * @param ContentCodec $contentCodec
+     * @param HistoryRecorder $historyRecorder
+     * @param RequesterResolver $requesterResolver
+     * @param HashProvider $hashProvider
+     * @param LoggerInterface $logger
      */
     public function __construct(
         BlockCollectionFactory $blockCollectionFactory,
@@ -101,7 +138,12 @@ class BlockRepository implements SutunamBlockRepositoryInterface
         StoreManagerInterface $storeManager,
         ResourceBlock $resource,
         CollectionProcessorInterface $collectionProcessor,
-        BlockFactory $blockFactory
+        BlockFactory $blockFactory,
+        ContentCodec $contentCodec,
+        HistoryRecorder $historyRecorder,
+        RequesterResolver $requesterResolver,
+        HashProvider $hashProvider,
+        LoggerInterface $logger
     ) {
         $this->blockCollectionFactory = $blockCollectionFactory;
         $this->sutunamSearchResultsFactory = $sutunamSearchResultsFactory;
@@ -113,6 +155,11 @@ class BlockRepository implements SutunamBlockRepositoryInterface
         $this->storeManager = $storeManager;
         $this->collectionProcessor = $collectionProcessor;
         $this->blockFactory = $blockFactory;
+        $this->contentCodec = $contentCodec;
+        $this->historyRecorder = $historyRecorder;
+        $this->requesterResolver = $requesterResolver;
+        $this->hashProvider = $hashProvider;
+        $this->logger = $logger;
     }
 
     /**
@@ -130,7 +177,7 @@ class BlockRepository implements SutunamBlockRepositoryInterface
         if (!$block->getId()) {
             throw new NoSuchEntityException(__('CMS block with ID “%1” does not exist', $blockId));
         }
-        $block->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds($block->getStores()));
+        $block->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds((array)$block->getStores()));
 
         return $block;
     }
@@ -159,7 +206,7 @@ class BlockRepository implements SutunamBlockRepositoryInterface
             );
             $blockDto->setData($block->getData());
             $blockDto->setId($block->getId());
-            $blockDto->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds($block->getStores()));
+            $blockDto->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds((array)$block->getStores()));
             $items[] = $blockDto;
         }
 
@@ -173,8 +220,8 @@ class BlockRepository implements SutunamBlockRepositoryInterface
     /**
      * Load Block data collection by given search criteria
      *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
-     * @SuppressWarnings(PHPMD.NPathComplexity)
+     * @SuppressWarnings("PHPMD.CyclomaticComplexity")
+     * @SuppressWarnings("PHPMD.NPathComplexity")
      * @param SearchCriteriaInterface $criteria
      * @return BlockSearchResultsInterface
      */
@@ -195,15 +242,45 @@ class BlockRepository implements SutunamBlockRepositoryInterface
             );
             $blockDto->setData($block->getData());
             $blockDto->setId($block->getId());
-            $blockDto->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds($block->getStores()));
+            $blockDto->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds((array)$block->getStores()));
             $items[] = $blockDto;
         }
+        $this->setSyncHashes($items);
 
         $searchResults = $this->sutunamSearchResultsFactory->create();
         $searchResults->setSearchCriteria($criteria);
         $searchResults->setItems($items);
         $searchResults->setTotalCount($collection->getSize());
         return $searchResults;
+    }
+
+    /**
+     * Set the content hash of every block of a list, read in one batch
+     *
+     * @param SutunamBlockInterface[] $items
+     * @return void
+     */
+    private function setSyncHashes(array $items): void
+    {
+        $ids = [];
+        foreach ($items as $item) {
+            $ids[] = (int)$item->getId();
+        }
+        try {
+            $hashes = $this->hashProvider->getHashes(ApiHelper::CMS_TYPE_BLOCK, $ids);
+        } catch (\Exception $exception) {
+            // The hash is optional: the list answers without it, and the items are synced as without the hash
+            $this->logger->error('CMS sync hash: the hashes of the list cannot be read.', [
+                'type' => ApiHelper::CMS_TYPE_BLOCK,
+                'ids' => count($ids),
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return;
+        }
+        foreach ($items as $item) {
+            $item->setSyncHash($hashes[(int)$item->getId()] ?? null);
+        }
     }
 
     /**
@@ -220,25 +297,33 @@ class BlockRepository implements SutunamBlockRepositoryInterface
         if ($block->getId() && !$this->sutunamConfigHelper->isOverwrite()) {
             throw new CouldNotSaveException(__('The CMS block cannot be overwritten'));
         }
-        $block->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds($block->getStores()));
+        $this->contentCodec->decodeEntity($block);
+        $block->setStoreCode($this->sutunamDataHelper->getStoreCodesByIds((array)$block->getStores()));
 
         if (empty($block->getStoreId())) {
             $block->setStoreId([$this->storeManager->getStore()->getId()]);
         }
 
-        try {
-            if ($block->getMedia() && $this->sutunamConfigHelper->isSyncMedia()) {
-                foreach ($block->getMedia() as $media) {
-                     $this->sutunamDataHelper->saveMediaFromRemoteHost(
-                         $media,
-                         $this->sutunamConfigHelper->isOverwrite()
-                     );
+        // A block pushed by the remote host: keep my version in the sync history (none for a new one)
+        $this->historyRecorder->track(
+            ApiHelper::CMS_TYPE_BLOCK,
+            $block->getId(),
+            function () use ($block) {
+                try {
+                    if ($block->getMedia() && $this->sutunamConfigHelper->isSyncMedia()) {
+                        foreach ($block->getMedia() as $media) {
+                             $this->sutunamDataHelper->saveMediaFromRemoteHost($media);
+                        }
+                    }
+                    $this->resource->save($block);
+                } catch (\Exception $exception) {
+                    throw new CouldNotSaveException(__($exception->getMessage()));
                 }
-            }
-            $this->resource->save($block);
-        } catch (\Exception $exception) {
-            throw new CouldNotSaveException(__($exception->getMessage()));
-        }
+            },
+            HistoryRecorder::ACTION_PUSH,
+            fn () => $this->requesterResolver->getPushRequester(),
+            $this->requesterResolver->getPushSource()
+        );
         return $block;
     }
 }

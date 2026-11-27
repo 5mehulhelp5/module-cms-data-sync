@@ -6,7 +6,6 @@
 
 namespace Sutunam\CmsDataSync\Api;
 
-use Magento\Widget\Model\Widget\Instance;
 use Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterface;
 
 interface WidgetRepositoryInterface

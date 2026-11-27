@@ -35,6 +35,7 @@
             <argument name="collectionProcessor" xsi:type="object">
                 Magento\Cms\Model\Api\SearchCriteria\BlockCollectionProcessor
             </argument>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
         </arguments>
     </type>
 
@@ -43,12 +44,7 @@
             <argument name="collectionProcessor" xsi:type="object">
                 Magento\Cms\Model\Api\SearchCriteria\PageCollectionProcessor
             </argument>
-        </arguments>
-    </type>
-
-    <type name="Sutunam\CmsDataSync\Model\WidgetRepository">
-        <arguments>
-            <argument name="hydrator" xsi:type="object">Magento\Framework\EntityManager\AbstractModelHydrator</argument>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
         </arguments>
     </type>
 
@@ -68,6 +64,71 @@
         </arguments>
     </type>
 
+    <type name="Sutunam\CmsDataSync\Model\ProcessorFactory">
+        <arguments>
+            <argument name="processors" xsi:type="array">
+                <item name="Page" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Page</item>
+                <item name="Block" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Block</item>
+                <item name="Widget" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Widget</item>
+            </argument>
+            <argument name="collections" xsi:type="array">
+                <item name="Page" xsi:type="object">Magento\Cms\Model\ResourceModel\Page\CollectionFactory</item>
+                <item name="Block" xsi:type="object">Magento\Cms\Model\ResourceModel\Block\CollectionFactory</item>
+                <item name="Widget" xsi:type="object">
+                    Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory
+                </item>
+            </argument>
+        </arguments>
+    </type>
+
+    <!--
+        The widget cache types are only declared in Magento_Widget's adminhtml DI. The queue consumer (global area)
+        and the receiving REST API would otherwise save widgets without invalidating the layout and block caches.
+    -->
+    <virtualType name="SutunamCmsDataSyncWidgetInstance" type="Magento\Widget\Model\Widget\Instance">
+        <arguments>
+            <argument name="relatedCacheTypes" xsi:type="array">
+                <item name="blockCache" xsi:type="string">block_html</item>
+                <item name="layoutCache" xsi:type="string">layout</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SutunamCmsDataSyncWidgetInstanceFactory" type="Magento\Widget\Model\Widget\InstanceFactory">
+        <arguments>
+            <argument name="instanceName" xsi:type="string">SutunamCmsDataSyncWidgetInstance</argument>
+        </arguments>
+    </virtualType>
+    <type name="Sutunam\CmsDataSync\Model\Processors\Cms\Widget">
+        <arguments>
+            <argument name="instanceFactory" xsi:type="object">SutunamCmsDataSyncWidgetInstanceFactory</argument>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\WidgetRepository">
+        <arguments>
+            <argument name="instance" xsi:type="object">SutunamCmsDataSyncWidgetInstanceFactory</argument>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+
+    <type name="Sutunam\CmsDataSync\Model\SyncRunner">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+
+    <type name="Sutunam\CmsDataSync\Model\ContentCodec">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+
+    <type name="Sutunam\CmsDataSync\Model\SyncResultLogger">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+
     <!-- Log Api request -->
     <virtualType name="CmsSyncDebugLog" type="Magento\Framework\Logger\Handler\Base">
         <arguments>
@@ -82,6 +143,79 @@
         </arguments>
     </virtualType>
     <type name="Sutunam\CmsDataSync\Helper\Data">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Helper\ApiConnection">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Content\HashProvider">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Queue\SyncConsumer">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Queue\SyncOperations">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Queue\SyncPublisher">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Processors\Cms\Page">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Processors\Cms\Block">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\ItemSyncer">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+
+    <!-- Sync history -->
+    <type name="Sutunam\CmsDataSync\Model\History\HistoryRecorder">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\History\RequesterResolver">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\History\Restorer">
+        <arguments>
+            <argument name="widgetInstanceFactory" xsi:type="object">SutunamCmsDataSyncWidgetInstanceFactory</argument>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\ViewModel\SyncHistory">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Observer\DeleteHistory">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
+    <type name="Sutunam\CmsDataSync\Model\Config\Backend\HistoryLimit">
         <arguments>
             <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
         </arguments>

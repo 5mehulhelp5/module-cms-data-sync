@@ -62,4 +62,22 @@ class Block extends \Magento\Cms\Model\Block implements BlockInterface
 
         return $this;
     }
+
+    /**
+     * @inheritdoc
+     */
+    public function getSyncHash()
+    {
+        return $this->_getData(self::SYNC_HASH);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setSyncHash($syncHash)
+    {
+        $this->setData(self::SYNC_HASH, $syncHash);
+
+        return $this;
+    }
 }

@@ -7,14 +7,15 @@
 namespace Sutunam\CmsDataSync\Block\Adminhtml\Listing\Buttons;
 
 use Magento\Backend\Block\Widget\Context;
-use Magento\Cms\Api\BlockRepositoryInterface;
-use Magento\Cms\Block\Adminhtml\Block\Edit\GenericButton;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
+use Sutunam\CmsDataSync\Block\Adminhtml\PostActionButtonTrait;
 use Sutunam\CmsDataSync\Helper\ApiHelper;
 use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
 
 class SyncAllCmsButton implements ButtonProviderInterface
 {
+    use PostActionButtonTrait;
+
     /**
      * @var Context
      */
@@ -31,7 +32,7 @@ class SyncAllCmsButton implements ButtonProviderInterface
     protected $data;
 
     /**
-     * Construct
+     * Constructor
      *
      * @param Context $context
      * @param ConfigHelper $configHelper
@@ -54,7 +55,10 @@ class SyncAllCmsButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
-        if (!$this->configHelper->isEnabled()) {
+        // No button for an admin user who is not allowed to sync: the sync action would refuse it
+        if (!$this->configHelper->isEnabled()
+            || !$this->context->getAuthorization()->isAllowed(ConfigHelper::ACL_RESOURCE_SYNC)
+        ) {
             return [];
         }
 
@@ -64,18 +68,13 @@ class SyncAllCmsButton implements ButtonProviderInterface
         return [
             'label' => __($label, $this->configHelper->getSiteName()),
             'class' => 'primary',
-            'on_click' => 'require([\'Magento_Ui/js/modal/confirm\'], function(confirm) {
-                confirm({
-                    title: "Confirmation",
-                    content: "Are you sure you want to sync all?",
-                    actions: {
-                        confirm: function () {
-                            setLocation("' . $this->getActionUrl() . '");
-                        },
-                        cancel: function () {}
-                    }
-                });
-            })'
+            // No inline handler: the UI button would otherwise go to the admin URL on click
+            'on_click' => '',
+            'data_attribute' => $this->getPostActionDataAttribute(
+                $this->getActionUrl(),
+                (string)__('Are you sure you want to sync all?'),
+                (string)__('Confirmation')
+            ),
         ];
     }
 

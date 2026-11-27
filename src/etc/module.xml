@@ -11,6 +11,10 @@
         <sequence>
             <module name="Magento_Cms"/>
             <module name="Magento_Widget"/>
+            <module name="Magento_User"/>
+            <module name="Magento_Authorization"/>
+            <module name="Magento_AsynchronousOperations"/>
+            <module name="Magento_MessageQueue"/>
         </sequence>
     </module>
 </config>

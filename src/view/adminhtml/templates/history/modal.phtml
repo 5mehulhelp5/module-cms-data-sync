@@ -1,0 +1,35 @@
+<?php
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Sutunam\CmsDataSync\ViewModel\SyncHistory;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var SyncHistory $viewModel */
+$viewModel = $block->getData('view_model');
+$type = (string)$block->getData('entity_type');
+$idParam = (string)$block->getData('id_param');
+
+if (!$viewModel instanceof SyncHistory || !$viewModel->isAvailable($type, $idParam)) {
+    return;
+}
+?>
+<div class="no-display sutunam-cms-sync-history"
+     data-mage-init="<?= $escaper->escapeHtmlAttr($viewModel->getModalConfig($type, $idParam)) ?>">
+    <p class="sutunam-cms-sync-history__note">
+        <?= $escaper->escapeHtml(__(
+            'Each version is the content before a pull, a push received from the remote host or a restore changed it.'
+            . ' Restoring a version replaces the current content, which is kept in this history.'
+        )) ?>
+    </p>
+    <div data-role="cms-sync-history-list">
+        <p class="sutunam-cms-sync-history__status"><?= $escaper->escapeHtml(__('Loading...')) ?></p>
+    </div>
+</div>

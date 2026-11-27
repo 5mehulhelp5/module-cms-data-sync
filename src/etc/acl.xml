@@ -10,6 +10,10 @@
     <acl>
         <resources>
             <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::content">
+                    <resource id="Sutunam_CmsDataSync::cms_data_sync" title="CMS Data Sync" translate="title"
+                              sortOrder="30"/>
+                </resource>
                 <resource id="Magento_Backend::stores">
                     <resource id="Magento_Backend::stores_settings">
                         <resource id="Magento_Config::config">

@@ -1,0 +1,36 @@
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+.sutunam-cms-sync-history__note {
+    margin-bottom: 1.5rem;
+}
+
+.sutunam-cms-sync-history__table td {
+    vertical-align: top;
+}
+
+.sutunam-cms-sync-history__content {
+    width: 55%;
+}
+
+.sutunam-cms-sync-history__content summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.sutunam-cms-sync-history__preview {
+    max-height: 40rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #f8f8f8;
+    border: 1px solid #e3e3e3;
+}
+
+.sutunam-cms-sync-history__status {
+    padding: 1rem 0;
+    color: #666;
+}

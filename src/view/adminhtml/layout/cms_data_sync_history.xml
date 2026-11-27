@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Sutunam_CmsDataSync::css/sync-history.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="cms_data_sync.history"
+                   template="Sutunam_CmsDataSync::history/modal.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Sutunam\CmsDataSync\ViewModel\SyncHistory</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

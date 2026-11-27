@@ -6,6 +6,7 @@
 
 namespace Sutunam\CmsDataSync\Plugin\Magento\Backend\Block\Widget\Grid;
 
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Sutunam\CmsDataSync\Helper\Config;
 
@@ -17,13 +18,20 @@ class Massaction
     protected $configHelper;
 
     /**
-     * Construct
+     * @var AuthorizationInterface
+     */
+    private $authorization;
+
+    /**
+     * Constructor
      *
      * @param Config $configHelper
+     * @param AuthorizationInterface $authorization
      */
-    public function __construct(Config $configHelper)
+    public function __construct(Config $configHelper, AuthorizationInterface $authorization)
     {
         $this->configHelper = $configHelper;
+        $this->authorization = $authorization;
     }
 
     /**
@@ -51,7 +59,11 @@ class Massaction
             $item['label'] = __('Push to %1', $this->configHelper->getSiteName());
         }
 
-        if (in_array($itemId, $syncAction) && !$this->configHelper->isEnabled()) {
+        // No sync action when the module is disabled or for an admin user who is not allowed to sync
+        if (in_array($itemId, $syncAction)
+            && (!$this->configHelper->isEnabled()
+                || !$this->authorization->isAllowed(Config::ACL_RESOURCE_SYNC))
+        ) {
             return $subject;
         }
 

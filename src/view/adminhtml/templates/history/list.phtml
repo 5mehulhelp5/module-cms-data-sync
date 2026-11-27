@@ -1,0 +1,77 @@
+<?php
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+
+declare(strict_types=1);
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+use Sutunam\CmsDataSync\ViewModel\SyncHistory;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var SyncHistory $viewModel */
+$viewModel = $block->getData('view_model');
+$entries = $viewModel instanceof SyncHistory
+    ? $viewModel->getEntries((string)$block->getData('entity_type'), (int)$block->getData('entity_id'))
+    : [];
+if (!$entries) {
+    ?>
+    <p class="sutunam-cms-sync-history__status"><?= $escaper->escapeHtml(__('This item has no version.')) ?></p>
+    <?php
+    return;
+}
+$restoreUrl = $viewModel->getRestoreUrl();
+?>
+<table class="data-grid sutunam-cms-sync-history__table">
+    <thead>
+    <tr>
+        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Date')) ?></th>
+        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Version')) ?></th>
+        <th class="data-grid-th"><?= $escaper->escapeHtml(__('By')) ?></th>
+        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Content')) ?></th>
+        <th class="data-grid-th"><?= $escaper->escapeHtml(__('Action')) ?></th>
+    </tr>
+    </thead>
+    <tbody>
+    <?php foreach ($entries as $entry): ?>
+        <tr>
+            <td><?= $escaper->escapeHtml($entry['date']) ?></td>
+            <td><?= $escaper->escapeHtml($entry['label']) ?></td>
+            <td><?= $escaper->escapeHtml($entry['requested_by'] ?: '-') ?></td>
+            <td class="sutunam-cms-sync-history__content">
+                <details>
+                    <summary><?= $escaper->escapeHtml($entry['title'] ?: __('(no title)')) ?></summary>
+                    <?php if ($entry['store_views'] !== ''): ?>
+                        <p>
+                            <strong><?= $escaper->escapeHtml(__('Store Views:')) ?></strong>
+                            <?= $escaper->escapeHtml($entry['store_views']) ?>
+                        </p>
+                    <?php endif; ?>
+                    <?php if ($entry['cms_block'] !== ''): ?>
+                        <p>
+                            <strong><?= $escaper->escapeHtml(__('CMS Block:')) ?></strong>
+                            <?= $escaper->escapeHtml($entry['cms_block']) ?>
+                        </p>
+                    <?php endif; ?>
+                    <?php $preview = $escaper->escapeHtml($entry['preview']) ?>
+                    <pre class="sutunam-cms-sync-history__preview"><?= /* @noEscape */ $preview ?></pre>
+                </details>
+            </td>
+            <td>
+                <form method="post" action="<?= $escaper->escapeUrl($restoreUrl) ?>"
+                      data-role="cms-sync-history-restore">
+                    <input type="hidden" name="form_key"
+                           value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"/>
+                    <input type="hidden" name="history_id" value="<?= (int)$entry['history_id'] ?>"/>
+                    <button type="submit" class="action-secondary">
+                        <span><?= $escaper->escapeHtml(__('Restore')) ?></span>
+                    </button>
+                </form>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>

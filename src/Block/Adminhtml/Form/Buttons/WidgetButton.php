@@ -8,21 +8,18 @@ namespace Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons;
 
 use Magento\Backend\Block\Widget\Container;
 use Magento\Backend\Block\Widget\Context;
-use Magento\Framework\Exception\NoSuchEntityException;
-use Psr\Log\LoggerInterface;
+use Sutunam\CmsDataSync\Block\Adminhtml\PostActionButtonTrait;
 use Sutunam\CmsDataSync\Helper\ApiHelper;
+use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
 
 class WidgetButton extends Container
 {
-    /**
-     * @var \Sutunam\CmsDataSync\Helper\Config
-     */
-    protected $configHelper;
+    use PostActionButtonTrait;
 
     /**
-     * @var LoggerInterface
+     * @var ConfigHelper
      */
-    protected $logger;
+    protected $configHelper;
 
     /**
      * @var array
@@ -33,26 +30,24 @@ class WidgetButton extends Container
      * Constructor
      *
      * @param Context $context
-     * @param \Sutunam\CmsDataSync\Helper\Config $configHelper
-     * @param LoggerInterface $logger
+     * @param ConfigHelper $configHelper
      * @param array $params
      * @param array $data
      */
     public function __construct(
         Context $context,
-        \Sutunam\CmsDataSync\Helper\Config $configHelper,
-        LoggerInterface $logger,
+        ConfigHelper $configHelper,
         array $params = [],
         array $data = []
     ) {
         $this->configHelper = $configHelper;
-        $this->logger = $logger;
         $this->params = $params;
         parent::__construct($context, $data);
-        $this->addButton(
-            'sync' . $this->params['action'],
-            $this->getButtonData()
-        );
+        $buttonData = $this->getButtonData();
+        // No empty button when the module is disabled, no button for a new widget instance (nothing to sync yet)
+        if ($buttonData && $this->getRequest()->getParam('instance_id')) {
+            $this->addButton('sync' . $this->params['action'], $buttonData);
+        }
     }
 
     /**
@@ -62,7 +57,10 @@ class WidgetButton extends Container
      */
     public function getButtonData()
     {
-        if (!$this->configHelper->isEnabled()) {
+        // No button for an admin user who is not allowed to sync: the sync action would refuse it
+        if (!$this->configHelper->isEnabled()
+            || !$this->_authorization->isAllowed(ConfigHelper::ACL_RESOURCE_SYNC)
+        ) {
             return [];
         }
 
@@ -70,7 +68,13 @@ class WidgetButton extends Container
             'Pull from %1' : ($this->params['action'] == ApiHelper::REQUEST_SYNC_TYPE_PUSH ? 'Push to %1' : '');
         return [
             'label' => __($label, $this->configHelper->getSiteName()),
-            'on_click' => sprintf("location.href ='%s'", $this->getActionUrl()),
+            // No inline handler: the UI button would otherwise go to the admin URL on click
+            'on_click' => '',
+            'data_attribute' => $this->getSyncItemDataAttribute(
+                $this->getActionUrl(),
+                (string)$this->params['action'],
+                (string)$this->configHelper->getSiteName()
+            ),
             'sort_order' => 0,
         ];
     }

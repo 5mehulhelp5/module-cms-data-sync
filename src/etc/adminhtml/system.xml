@@ -104,6 +104,40 @@
                         <field id="enabled">1</field>
                     </depends>
                 </field>
+                <field id="items_per_message" type="text" sortOrder="115" translate="label comment"
+                       showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Maximum Items per Bulk Operation</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <comment><![CDATA[The Mass Action and "Push All" are queued as a bulk action of operations of this number of items at most. Their result is shown in System > Action Logs > Bulk Actions, where the failed items of an operation can be retried.]]></comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="skip_unchanged" type="select" sortOrder="117" translate="label comment"
+                       showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Skip Unchanged Items</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA["Pull All", "Push All" and the Mass Action do not sync the items that have the same content on both hosts; they are counted as skipped and their media files are not synced again. The Sync button of an edit screen always syncs its item. The remote host needs CMS Data Sync 1.2.0 or newer, else every item is synced.]]></comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="debug_log" type="select" sortOrder="120" translate="label comment"
+                       showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Debug Log</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment><![CDATA[If enabled, the API request and response bodies are written to var/log/cms-sync.log. Passwords and tokens are never logged.]]></comment>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="history_limit" type="text" sortOrder="130" translate="label comment"
+                       showInDefault="1" showInWebsite="0" showInStore="0" canRestore="1">
+                    <label>Sync History Versions per Item</label>
+                    <validate>required-entry validate-digits validate-zero-or-greater</validate>
+                    <backend_model>Sutunam\CmsDataSync\Model\Config\Backend\HistoryLimit</backend_model>
+                    <comment><![CDATA[Before a pull or a received push changes a CMS page, block or widget, its version is kept to be restored from the "Sync History" button of its edit screen. This number of versions is kept per item, the oldest are deleted. 0 disables the history.]]></comment>
+                </field>
             </group>
         </section>
     </system>

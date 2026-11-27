@@ -24,7 +24,10 @@ interface PageInterface extends \Magento\Cms\Api\Data\PageInterface
     public const STORE_CODE = 'store_code';
 
     public const MEDIA = 'media';
+
     public const IMAGE = 'image';
+
+    public const SYNC_HASH = 'sync_hash';
 
     /**#@-*/
 
@@ -72,4 +75,19 @@ interface PageInterface extends \Magento\Cms\Api\Data\PageInterface
      * @return PageInterface
      */
     public function setMedia(array $media);
+
+    /**
+     * Get the content hash computed by the host listing the item
+     *
+     * @return string|null
+     */
+    public function getSyncHash();
+
+    /**
+     * Set the content hash computed by the host listing the item
+     *
+     * @param string|null $syncHash
+     * @return PageInterface
+     */
+    public function setSyncHash($syncHash);
 }

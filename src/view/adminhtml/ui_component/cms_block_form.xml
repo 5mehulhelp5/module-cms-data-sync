@@ -9,8 +9,9 @@
       xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
     <argument name="data" xsi:type="array">
         <item name="buttons" xsi:type="array">
-            <item name="sync_cms_block_push" xsi:type="string">PushBlockButton</item>
-            <item name="sync_cms_block_pull" xsi:type="string">PullBlockButton</item>
+            <item name="sync_cms_block_push" xsi:type="string">SutunamCmsDataSyncPushBlockButton</item>
+            <item name="sync_cms_block_pull" xsi:type="string">SutunamCmsDataSyncPullBlockButton</item>
+            <item name="sync_history" xsi:type="string">SutunamCmsDataSyncHistoryBlockButton</item>
         </item>
     </argument>
 </form>

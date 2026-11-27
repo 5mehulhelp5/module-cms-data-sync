@@ -7,10 +7,18 @@
 -->
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-2columns-left"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="cms_data_sync_history"/>
     <body>
         <referenceBlock name="page.actions.toolbar">
             <block class="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PullWidgetButton" as="sync_pull"/>
             <block class="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PushWidgetButton" as="sync_push"/>
+            <block class="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\WidgetHistoryButton" as="sync_history"/>
+        </referenceBlock>
+        <referenceBlock name="cms_data_sync.history">
+            <arguments>
+                <argument name="entity_type" xsi:type="string">Widget</argument>
+                <argument name="id_param" xsi:type="string">instance_id</argument>
+            </arguments>
         </referenceBlock>
     </body>
 </page>

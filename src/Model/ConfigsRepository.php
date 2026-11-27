@@ -37,7 +37,9 @@ class ConfigsRepository implements ConfigsRepositoryInterface
         return json_encode([
             Config::XML_CMS_DATA_SYNC_ENABLED => $this->config->isEnabled() ?: 0,
             Config::XML_CMS_DATA_SYNC_IS_OVERWRITE => $this->config->isOverwrite() ?: 0,
-            Config::XML_CMS_DATA_SYNC_SYNC_MEDIA => $this->config->isSyncMedia() ?: 0
+            Config::XML_CMS_DATA_SYNC_SYNC_MEDIA => $this->config->isSyncMedia() ?: 0,
+            // Tells the pushing host that the values encoded by ContentCodec are decoded here
+            ContentCodec::CONFIG_KEY => ContentCodec::ENCODING
         ]);
     }
 }
