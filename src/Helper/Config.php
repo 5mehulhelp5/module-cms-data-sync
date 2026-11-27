@@ -13,6 +13,11 @@ class Config
 {
     public const API_PREFIX = 'rest/V1/';
 
+    /**
+     * ACL resource of the sync actions (Sync button, Mass Action, Sync All)
+     */
+    public const ACL_RESOURCE_SYNC = 'Sutunam_CmsDataSync::cms_data_sync';
+
     public const XML_BASE_PATH = "cms_data_sync/connection/";
 
     public const XML_CMS_DATA_SYNC_ENABLED = "enabled";
@@ -32,6 +37,18 @@ class Config
     public const XML_CMS_DATA_SYNC_REMOTE_MEDIA_SUBDIR = "remote_media_subdir";
 
     public const XML_CMS_DATA_SYNC_IS_OVERWRITE = "is_overwrite";
+
+    public const XML_CMS_DATA_SYNC_DEBUG_LOG = "debug_log";
+
+    public const XML_CMS_DATA_SYNC_ITEMS_PER_MESSAGE = "items_per_message";
+
+    /**
+     * Items per queue message when the setting is empty or invalid
+     */
+    public const DEFAULT_ITEMS_PER_MESSAGE = 30;
+    public const XML_CMS_DATA_SYNC_HISTORY_LIMIT = "history_limit";
+
+    public const XML_CMS_DATA_SYNC_SKIP_UNCHANGED = "skip_unchanged";
 
     /**
      * @var ScopeConfigInterface
@@ -158,5 +175,56 @@ class Config
     public function isOverwrite($scope = ScopeInterface::SCOPE_WEBSITE)
     {
         return $this->getConfig(self::XML_CMS_DATA_SYNC_IS_OVERWRITE, $scope);
+    }
+
+    /**
+     * Get the maximum number of items of one sync queue message
+     *
+     * @return int
+     */
+    public function getItemsPerMessage(): int
+    {
+        $value = (int)$this->getConfig(
+            self::XML_CMS_DATA_SYNC_ITEMS_PER_MESSAGE,
+            ScopeConfigInterface::SCOPE_TYPE_DEFAULT
+        );
+
+        return $value > 0 ? $value : self::DEFAULT_ITEMS_PER_MESSAGE;
+    }
+
+    /**
+     * Check whether the API request and response bodies are written to the log
+     *
+     * @return bool
+     */
+    public function isDebugLog(): bool
+    {
+        return (bool)$this->getConfig(self::XML_CMS_DATA_SYNC_DEBUG_LOG, ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
+    }
+
+    /**
+     * Check whether the items with the same content on both hosts are skipped by the bulk syncs
+     *
+     * @return bool
+     */
+    public function isSkipUnchanged(): bool
+    {
+        return (bool)$this->getConfig(
+            self::XML_CMS_DATA_SYNC_SKIP_UNCHANGED,
+            ScopeConfigInterface::SCOPE_TYPE_DEFAULT
+        );
+    }
+
+    /**
+     * Get the number of sync history versions kept per CMS item, 0 when the history is disabled
+     *
+     * @return int
+     */
+    public function getHistoryLimit(): int
+    {
+        return max(0, (int)$this->getConfig(
+            self::XML_CMS_DATA_SYNC_HISTORY_LIMIT,
+            ScopeConfigInterface::SCOPE_TYPE_DEFAULT
+        ));
     }
 }

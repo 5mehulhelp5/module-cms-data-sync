@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * @author    Sutunam
+ * @copyright Copyright (c) 2026 Sutunam https://www.sutunam.com/
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="cms_data_sync_history"/>
+    <body>
+        <referenceBlock name="cms_data_sync.history">
+            <arguments>
+                <argument name="entity_type" xsi:type="string">Block</argument>
+                <argument name="id_param" xsi:type="string">block_id</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

@@ -35,6 +35,8 @@ class InitIdentifierForExistedCMS implements DataPatchInterface
     protected $logger;
 
     /**
+     * Constructor
+     *
      * @param Data $dataHelper
      * @param ResourceConnection $resourceConnection
      * @param ModuleDataSetupInterface $moduleDataSetup
@@ -69,10 +71,6 @@ class InitIdentifierForExistedCMS implements DataPatchInterface
 
             $widgets = $connection->fetchAll($select);
 
-            if (empty($widgets)) {
-                $this->logger->critical('No widget instances need updating.');
-                return $this;
-            }
             $updateData = [];
             foreach ($widgets as $widget) {
                 $id = (int)$widget['instance_id'];
@@ -82,11 +80,14 @@ class InitIdentifierForExistedCMS implements DataPatchInterface
                     'identifier'  => $this->dataHelper->generateIdentifier($title)
                 ];
             }
-            $connection->insertOnDuplicate(
-                $tableName,
-                $updateData,
-                ['identifier']
-            );
+            // No widget instance without an identifier: nothing to update, endSetup() is still called below
+            if ($updateData) {
+                $connection->insertOnDuplicate(
+                    $tableName,
+                    $updateData,
+                    ['identifier']
+                );
+            }
         } catch (\Exception $e) {
             $this->logger->critical('Error updating widget identifiers: ' . $e->getMessage());
         }

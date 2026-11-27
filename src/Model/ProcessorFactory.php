@@ -57,6 +57,17 @@ class ProcessorFactory
     }
 
     /**
+     * Check whether a processor is declared for the given CMS type
+     *
+     * @param string $processor
+     * @return bool
+     */
+    public function hasProcessor(string $processor): bool
+    {
+        return isset($this->processors[$processor]);
+    }
+
+    /**
      * Get collection
      *
      * @param string $collections

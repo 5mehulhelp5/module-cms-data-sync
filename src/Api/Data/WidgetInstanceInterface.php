@@ -34,6 +34,8 @@ interface WidgetInstanceInterface
 
     public const MEDIA = 'media';
 
+    public const SYNC_HASH = 'sync_hash';
+
     /**
      * Get Id
      *
@@ -213,4 +215,19 @@ interface WidgetInstanceInterface
      * @return WidgetInstanceInterface
      */
     public function setMedia($media);
+
+    /**
+     * Get the content hash computed by the host listing the item
+     *
+     * @return string|null
+     */
+    public function getSyncHash();
+
+    /**
+     * Set the content hash computed by the host listing the item
+     *
+     * @param string|null $syncHash
+     * @return WidgetInstanceInterface
+     */
+    public function setSyncHash($syncHash);
 }

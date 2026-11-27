@@ -1,0 +1,29 @@
+{
+    "widget_instance": {
+        "column": {
+            "identifier": true
+        },
+        "constraint": {
+            "WIDGET_INSTANCE_IDENTIFIER_STORE_IDS": true
+        }
+    },
+    "sutunam_cms_sync_history": {
+        "column": {
+            "history_id": true,
+            "entity_type": true,
+            "entity_id": true,
+            "identifier": true,
+            "action": true,
+            "source": true,
+            "requested_by": true,
+            "snapshot": true,
+            "created_at": true
+        },
+        "index": {
+            "SUTUNAM_CMS_SYNC_HISTORY_ENTITY_TYPE_ENTITY_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

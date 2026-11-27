@@ -7,23 +7,6 @@
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="Sutunam\CmsDataSync\Model\ProcessorFactory">
-        <arguments>
-            <argument name="processors" xsi:type="array">
-                <item name="Page" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Page</item>
-                <item name="Block" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Block</item>
-                <item name="Widget" xsi:type="string">Sutunam\CmsDataSync\Model\Processors\Cms\Widget</item>
-            </argument>
-            <argument name="collections" xsi:type="array">
-                <item name="Page" xsi:type="object">Magento\Cms\Model\ResourceModel\Page\CollectionFactory</item>
-                <item name="Block" xsi:type="object">Magento\Cms\Model\ResourceModel\Block\CollectionFactory</item>
-                <item name="Widget" xsi:type="object">
-                    Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory
-                </item>
-            </argument>
-        </arguments>
-    </type>
-
     <type name="Magento\Widget\Block\Adminhtml\Widget\Instance\Edit\Tab\Main">
         <plugin name="Sutunam_CmsDataSync:add_identifier_for_widget_form"
                 type="Sutunam\CmsDataSync\Plugin\Widget\Block\Adminhtml\Widget\Instance\Edit\Tab\IdentifierField"/>
@@ -44,7 +27,8 @@
                 type="Sutunam\CmsDataSync\Plugin\Magento\Backend\Block\Widget\Grid\Massaction"/>
     </type>
 
-    <virtualType name="PullBlockButton" type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\BlockButton">
+    <virtualType name="SutunamCmsDataSyncPullBlockButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\BlockButton">
         <arguments>
             <argument name="data" xsi:type="array">
                 <item name="type" xsi:type="string">Block</item>
@@ -53,7 +37,8 @@
         </arguments>
     </virtualType>
 
-    <virtualType name="PushBlockButton" type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\BlockButton">
+    <virtualType name="SutunamCmsDataSyncPushBlockButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\BlockButton">
         <arguments>
             <argument name="data" xsi:type="array">
                 <item name="type" xsi:type="string">Block</item>
@@ -62,7 +47,8 @@
         </arguments>
     </virtualType>
 
-    <virtualType name="PullPageButton" type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PageButton">
+    <virtualType name="SutunamCmsDataSyncPullPageButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PageButton">
         <arguments>
             <argument name="data" xsi:type="array">
                 <item name="type" xsi:type="string">Page</item>
@@ -71,7 +57,8 @@
         </arguments>
     </virtualType>
 
-    <virtualType name="PushPageButton" type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PageButton">
+    <virtualType name="SutunamCmsDataSyncPushPageButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\PageButton">
         <arguments>
             <argument name="data" xsi:type="array">
                 <item name="type" xsi:type="string">Page</item>
@@ -136,4 +123,25 @@
             </argument>
         </arguments>
     </virtualType>
+
+    <!-- Sync history -->
+    <virtualType name="SutunamCmsDataSyncHistoryBlockButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\HistoryButton">
+        <arguments>
+            <argument name="type" xsi:type="string">Block</argument>
+            <argument name="idParam" xsi:type="string">block_id</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="SutunamCmsDataSyncHistoryPageButton"
+                 type="Sutunam\CmsDataSync\Block\Adminhtml\Form\Buttons\HistoryButton">
+        <arguments>
+            <argument name="type" xsi:type="string">Page</argument>
+            <argument name="idParam" xsi:type="string">page_id</argument>
+        </arguments>
+    </virtualType>
+    <type name="Sutunam\CmsDataSync\Controller\Adminhtml\History\Restore">
+        <arguments>
+            <argument name="logger" xsi:type="object">CmsSyncCustomLogger</argument>
+        </arguments>
+    </type>
 </config>

@@ -14,4 +14,26 @@
             <column name="store_ids"/>
         </constraint>
     </table>
+    <table name="sutunam_cms_sync_history" resource="default" engine="innodb"
+           comment="CMS Data Sync - versions of the CMS items before a pull, a received push or a restore">
+        <column xsi:type="int" name="history_id" unsigned="true" nullable="false" identity="true"
+                comment="History ID"/>
+        <column xsi:type="varchar" name="entity_type" length="16" nullable="false" comment="Block, Page or Widget"/>
+        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" comment="CMS item ID"/>
+        <column xsi:type="varchar" name="identifier" length="255" nullable="true" comment="CMS item identifier"/>
+        <column xsi:type="varchar" name="action" length="16" nullable="false" comment="pull, push or restore"/>
+        <column xsi:type="varchar" name="source" length="255" nullable="true"
+                comment="Remote host name of a pull"/>
+        <column xsi:type="varchar" name="requested_by" length="255" nullable="true" comment="Admin user name"/>
+        <column xsi:type="mediumtext" name="snapshot" nullable="false" comment="JSON data of the CMS item"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false"
+                default="CURRENT_TIMESTAMP" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="history_id"/>
+        </constraint>
+        <index referenceId="SUTUNAM_CMS_SYNC_HISTORY_ENTITY_TYPE_ENTITY_ID" indexType="btree">
+            <column name="entity_type"/>
+            <column name="entity_id"/>
+        </index>
+    </table>
 </schema>

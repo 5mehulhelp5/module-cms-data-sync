@@ -17,6 +17,8 @@ use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
 
 class TestConnection extends Action implements HttpPostActionInterface
 {
+    public const ADMIN_RESOURCE = 'Sutunam_CmsDataSync::config';
+
     /**
      * @var JsonFactory
      */
@@ -33,7 +35,7 @@ class TestConnection extends Action implements HttpPostActionInterface
     protected $configHelper;
 
     /**
-     * Construct
+     * Constructor
      *
      * @param Action\Context $context
      * @param JsonFactory $resultJsonFactory

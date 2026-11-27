@@ -62,4 +62,22 @@ class Page extends \Magento\Cms\Model\Page implements PageInterface
 
         return $this;
     }
+
+    /**
+     * @inheritdoc
+     */
+    public function getSyncHash()
+    {
+        return $this->_getData(self::SYNC_HASH);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function setSyncHash($syncHash)
+    {
+        $this->setData(self::SYNC_HASH, $syncHash);
+
+        return $this;
+    }
 }

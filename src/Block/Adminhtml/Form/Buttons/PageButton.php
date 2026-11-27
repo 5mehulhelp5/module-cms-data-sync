@@ -12,11 +12,14 @@ use Magento\Cms\Block\Adminhtml\Page\Edit\GenericButton;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
 use Psr\Log\LoggerInterface;
+use Sutunam\CmsDataSync\Block\Adminhtml\PostActionButtonTrait;
 use Sutunam\CmsDataSync\Helper\ApiHelper;
 use Sutunam\CmsDataSync\Helper\Config as ConfigHelper;
 
 class PageButton extends GenericButton implements ButtonProviderInterface
 {
+    use PostActionButtonTrait;
+
     /**
      * @var ConfigHelper
      */
@@ -67,7 +70,10 @@ class PageButton extends GenericButton implements ButtonProviderInterface
      */
     public function getButtonData()
     {
-        if (!$this->configHelper->isEnabled()) {
+        // No button for an admin user who is not allowed to sync: the sync action would refuse it
+        if (!$this->configHelper->isEnabled()
+            || !$this->context->getAuthorization()->isAllowed(ConfigHelper::ACL_RESOURCE_SYNC)
+        ) {
             return [];
         }
 
@@ -77,7 +83,13 @@ class PageButton extends GenericButton implements ButtonProviderInterface
                 'Pull from %1' : ($this->data['action'] == ApiHelper::REQUEST_SYNC_TYPE_PUSH ? 'Push to %1' : '');
             return [
                 'label' => __($label, $this->configHelper->getSiteName()),
-                'on_click' => sprintf("location.href ='%s'", $this->getActionUrl()),
+                // No inline handler: the UI button would otherwise go to the admin URL on click
+                'on_click' => '',
+                'data_attribute' => $this->getSyncItemDataAttribute(
+                    $this->getActionUrl(),
+                    (string)$this->data['action'],
+                    (string)$this->configHelper->getSiteName()
+                ),
                 'sort_order' => 0,
             ];
         }

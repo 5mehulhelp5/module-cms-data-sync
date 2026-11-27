@@ -7,32 +7,39 @@
 namespace Sutunam\CmsDataSync\Model;
 
 use Magento\Framework\Api\DataObjectHelper;
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\EntityManager\HydratorInterface;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory as WidgetInstanceCollectionFactory;
 use Magento\Widget\Model\Widget\Instance;
+use Magento\Widget\Model\Widget\InstanceFactory;
 use Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterface;
-use Sutunam\CmsDataSync\Api\Data\WidgetInstancePageInterface;
+use Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterfaceFactory;
+use Sutunam\CmsDataSync\Api\Data\WidgetInstanceSearchResultsInterfaceFactory;
 use Sutunam\CmsDataSync\Api\WidgetRepositoryInterface;
+use Sutunam\CmsDataSync\Helper\ApiHelper;
 use Sutunam\CmsDataSync\Helper\Config;
+use Sutunam\CmsDataSync\Helper\Data as DataHelper;
+use Psr\Log\LoggerInterface;
+use Sutunam\CmsDataSync\Model\Content\HashProvider;
+use Sutunam\CmsDataSync\Model\History\HistoryRecorder;
+use Sutunam\CmsDataSync\Model\History\RequesterResolver;
 
 class WidgetRepository implements WidgetRepositoryInterface
 {
     /**
-     * @var \Magento\Widget\Model\Widget\InstanceFactory
+     * @var InstanceFactory
      */
     protected $instance;
 
     /**
-     * @var \Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory
+     * @var WidgetInstanceCollectionFactory
      */
     protected $instanceCollectionFactory;
 
     /**
-     * @var \Sutunam\CmsDataSync\Helper\Data
+     * @var DataHelper
      */
     protected $dataHelper;
 
@@ -42,19 +49,14 @@ class WidgetRepository implements WidgetRepositoryInterface
     protected $configHelper;
 
     /**
-     * @var \Sutunam\CmsDataSync\Api\Data\WidgetInstanceSearchResultsInterfaceFactory
+     * @var WidgetInstanceSearchResultsInterfaceFactory
      */
     protected $searchResultsInterface;
 
     /**
-     * @var \Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterfaceFactory
+     * @var WidgetInstanceInterfaceFactory
      */
     protected $widgetInstanceInterface;
-
-    /**
-     * @var \Sutunam\CmsDataSync\Api\Data\WidgetInstancePageInterfaceFactory
-     */
-    protected $widgetInstancePageInterface;
 
     /**
      * @var DataObjectHelper
@@ -67,35 +69,61 @@ class WidgetRepository implements WidgetRepositoryInterface
     protected $storeManager;
 
     /**
-     * @var HydratorInterface|mixed
+     * @var ContentCodec
      */
-    protected $hydrator;
+    private $contentCodec;
 
     /**
-     * Construct
+     * @var HistoryRecorder
+     */
+    private $historyRecorder;
+
+    /**
+     * @var RequesterResolver
+     */
+    private $requesterResolver;
+
+    /**
+     * @var HashProvider
+     */
+    private $hashProvider;
+
+    /**
+     * @var LoggerInterface
+     */
+    private $logger;
+
+    /**
+     * Constructor
      *
-     * @param \Magento\Widget\Model\Widget\InstanceFactory $instance
-     * @param \Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory $instanceCollectionFactory
-     * @param \Sutunam\CmsDataSync\Helper\Data $dataHelper
+     * @param InstanceFactory $instance
+     * @param WidgetInstanceCollectionFactory $instanceCollectionFactory
+     * @param DataHelper $dataHelper
      * @param Config $configHelper
-     * @param \Sutunam\CmsDataSync\Api\Data\WidgetInstanceSearchResultsInterfaceFactory $searchResultsInterface
-     * @param \Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterfaceFactory $widgetInstanceInterface
-     * @param \Sutunam\CmsDataSync\Api\Data\WidgetInstancePageInterfaceFactory $widgetInstancePageInterface
+     * @param WidgetInstanceSearchResultsInterfaceFactory $searchResultsInterface
+     * @param WidgetInstanceInterfaceFactory $widgetInstanceInterface
      * @param DataObjectHelper $dataObjectHelper
      * @param StoreManagerInterface $storeManager
-     * @param HydratorInterface|null $hydrator
+     * @param ContentCodec $contentCodec
+     * @param HistoryRecorder $historyRecorder
+     * @param RequesterResolver $requesterResolver
+     * @param HashProvider $hashProvider
+     * @param LoggerInterface $logger
      */
     public function __construct(
-        \Magento\Widget\Model\Widget\InstanceFactory $instance,
-        \Magento\Widget\Model\ResourceModel\Widget\Instance\CollectionFactory $instanceCollectionFactory,
-        \Sutunam\CmsDataSync\Helper\Data $dataHelper,
-        \Sutunam\CmsDataSync\Helper\Config $configHelper,
-        \Sutunam\CmsDataSync\Api\Data\WidgetInstanceSearchResultsInterfaceFactory $searchResultsInterface,
-        \Sutunam\CmsDataSync\Api\Data\WidgetInstanceInterfaceFactory $widgetInstanceInterface,
-        \Sutunam\CmsDataSync\Api\Data\WidgetInstancePageInterfaceFactory $widgetInstancePageInterface,
+        InstanceFactory $instance,
+        WidgetInstanceCollectionFactory $instanceCollectionFactory,
+        DataHelper $dataHelper,
+        Config $configHelper,
+        WidgetInstanceSearchResultsInterfaceFactory $searchResultsInterface,
+        WidgetInstanceInterfaceFactory $widgetInstanceInterface,
         DataObjectHelper $dataObjectHelper,
         StoreManagerInterface $storeManager,
-        ?HydratorInterface $hydrator = null
+        ContentCodec $contentCodec,
+        HistoryRecorder $historyRecorder,
+        RequesterResolver $requesterResolver,
+        HashProvider $hashProvider,
+        LoggerInterface $logger
     ) {
         $this->instance = $instance;
         $this->instanceCollectionFactory = $instanceCollectionFactory;
@@ -103,10 +131,13 @@ class WidgetRepository implements WidgetRepositoryInterface
         $this->configHelper = $configHelper;
         $this->searchResultsInterface = $searchResultsInterface;
         $this->widgetInstanceInterface = $widgetInstanceInterface;
-        $this->widgetInstancePageInterface = $widgetInstancePageInterface;
         $this->dataObjectHelper = $dataObjectHelper;
         $this->storeManager = $storeManager;
-        $this->hydrator = $hydrator ?? ObjectManager::getInstance()->get(HydratorInterface::class);
+        $this->contentCodec = $contentCodec;
+        $this->historyRecorder = $historyRecorder;
+        $this->requesterResolver = $requesterResolver;
+        $this->hashProvider = $hashProvider;
+        $this->logger = $logger;
     }
 
     /**
@@ -118,9 +149,13 @@ class WidgetRepository implements WidgetRepositoryInterface
     public function getAll()
     {
         $items = [];
+        $instanceIds = [];
         foreach ($this->instanceCollectionFactory->create()->getAllIds() as $instanceId) {
             $items[] = $this->convertInstanceToDTO($instanceId);
+            $instanceIds[] = (int)$instanceId;
         }
+
+        $this->setSyncHashes($items, $instanceIds);
 
         $searchResults = $this->searchResultsInterface->create();
         $searchResults->setItems($items);
@@ -132,8 +167,11 @@ class WidgetRepository implements WidgetRepositoryInterface
     /**
      * Load widget data by given widget Identifier and store ids list
      *
+     * Every widget instance of the identifier is returned when no store id is given.
+     * The store filter matches the given store ids only: an instance of "All Store Views" matches store id 0 only.
+     *
      * @param string $identifier
-     * @param string $storeIds
+     * @param string|null $storeIds Comma separated store ids
      * @return \Sutunam\CmsDataSync\Api\Data\WidgetInstanceSearchResultsInterface
      * @throws NoSuchEntityException
      */
@@ -142,8 +180,9 @@ class WidgetRepository implements WidgetRepositoryInterface
         $searchedCollection = $this->instanceCollectionFactory->create()
             ->addFieldToFilter(WidgetInstanceInterface::IDENTIFIER, ['eq' => $identifier]);
 
-        if ($storeIds) {
-            $searchedCollection->addStoreFilter(explode(',', $storeIds));
+        // "0" (All Store Views) is a valid filter, so only null and '' mean "no filter"
+        if ($storeIds !== null && $storeIds !== '') {
+            $searchedCollection->addStoreFilter(explode(',', (string)$storeIds), false);
         }
 
         $items = [];
@@ -152,7 +191,7 @@ class WidgetRepository implements WidgetRepositoryInterface
         }
         $searchResults = $this->searchResultsInterface->create();
         $searchResults->setItems($items);
-        $searchResults->setTotalCount($this->instanceCollectionFactory->create()->getSize());
+        $searchResults->setTotalCount(count($items));
 
         return $searchResults;
     }
@@ -173,6 +212,8 @@ class WidgetRepository implements WidgetRepositoryInterface
             throw new CouldNotSaveException(__('The CMS block cannot be overwritten'));
         }
 
+        $this->contentCodec->decodeEntity($widgetInstance);
+
         /** @var WidgetInstance $instance */
         $instance = $this->instance->create();
 
@@ -184,31 +225,43 @@ class WidgetRepository implements WidgetRepositoryInterface
             throw new CouldNotSaveException(__('The CMS block cannot be overwritten'));
         }
 
-        try {
-            if (!$widgetInstance->getOrigData()) {
-                $instance->setData($widgetInstance->getData());
-                $instance->setThemeId($this->dataHelper->getThemeIdByCode($widgetInstance->getThemeCode()));
+        // A widget instance pushed by the remote host: keep my version in the sync history (none for a new one)
+        $this->historyRecorder->track(
+            ApiHelper::CMS_TYPE_WIDGET,
+            $instance->getId(),
+            function () use ($instance, $widgetInstance) {
+                try {
+                    if (!$widgetInstance->getOrigData()) {
+                        $instance->setData($widgetInstance->getData());
+                        $instance->setThemeId($this->dataHelper->getThemeIdByCode($widgetInstance->getThemeCode()));
 
-                if (empty($widgetInstance->getStoreIds())) {
-                    $instance->setStoreIds([$this->storeManager->getStore()->getId()]);
-                }
+                        if (empty($widgetInstance->getStoreIds())) {
+                            $instance->setStoreIds([$this->storeManager->getStore()->getId()]);
+                        }
 
-                if (!empty($widgetInstance->getPageGroups())) {
-                    $pageGroupsArr = $this->dataHelper->formatPageGroupsToSave($widgetInstance->getPageGroups());
-                    $instance->setPageGroups($pageGroupsArr);
-                }
-                $instance->save(); /** @phpstan-ignore-line */
+                        if (!empty($widgetInstance->getPageGroups())) {
+                            $pageGroupsArr = $this->dataHelper->formatPageGroupsToSave(
+                                $widgetInstance->getPageGroups()
+                            );
+                            $instance->setPageGroups($pageGroupsArr);
+                        }
+                        $instance->save(); /** @phpstan-ignore-line */
 
-                if ($widgetInstance->getMedia() && $this->configHelper->isSyncMedia()) {
-                    foreach ($widgetInstance->getMedia() as $media) {
-                        $this->dataHelper->saveMediaFromRemoteHost($media, $this->configHelper->isOverwrite());
+                        if ($widgetInstance->getMedia() && $this->configHelper->isSyncMedia()) {
+                            foreach ($widgetInstance->getMedia() as $media) {
+                                $this->dataHelper->saveMediaFromRemoteHost($media);
+                            }
+                        }
                     }
-                }
-            }
 
-        } catch (\Exception $exception) {
-            throw new CouldNotSaveException(__($exception->getMessage()));
-        }
+                } catch (\Exception $exception) {
+                    throw new CouldNotSaveException(__($exception->getMessage()));
+                }
+            },
+            HistoryRecorder::ACTION_PUSH,
+            fn () => $this->requesterResolver->getPushRequester(),
+            $this->requesterResolver->getPushSource()
+        );
         return $instance;
     }
 
@@ -241,5 +294,33 @@ class WidgetRepository implements WidgetRepositoryInterface
         $widgetDTO->setPageGroups($loadInstance->getPageGroups());
 
         return $widgetDTO;
+    }
+
+    /**
+     * Set the content hashes of the items of a list, read in one batch
+     *
+     * The answers of getByIdentifier carry none. When the hashes cannot be read the list still answers without them.
+     *
+     * @param WidgetInstanceInterface[] $items
+     * @param int[] $instanceIds
+     * @return void
+     */
+    private function setSyncHashes(array $items, array $instanceIds): void
+    {
+        try {
+            $hashes = $this->hashProvider->getHashes(ApiHelper::CMS_TYPE_WIDGET, $instanceIds);
+        } catch (\Exception $exception) {
+            // The hash is optional: the items are synced as without the hash
+            $this->logger->error('CMS sync hash: the hashes of the list cannot be read.', [
+                'type' => ApiHelper::CMS_TYPE_WIDGET,
+                'ids' => count($instanceIds),
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return;
+        }
+        foreach ($items as $item) {
+            $item->setSyncHash($hashes[(int)$item->getId()] ?? null);
+        }
     }
 }

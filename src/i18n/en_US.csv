@@ -21,14 +21,15 @@ Fail to load CMS block content,Fail to load CMS block content
 Block store scope does not match,Block store scope does not match
 No remote block found with identifier %1,No remote block found with identifier %1
 Update block identifier %1,Update block identifier %1
+Update widget instance identifier %1,Update widget instance identifier %1
 No block exists on remote host %1,No block exists on remote host %1
-Pull Block ID: %1 || Status: %2.<br>,Pull Block ID: %1 || Status: %2.<br>
-Pull Block || Create - %1.<br>,Pull Block || Create - %1.<br>
-Fail to retrieve configuration from remote host %1,Fail to retrieve configuration from remote host %1
+"Cannot get the blocks from remote host %1 (no answer or an error, see var/log/cms-sync.log)","Cannot get the blocks from remote host %1 (no answer or an error, see var/log/cms-sync.log)"
+"Pull Block — ID: %1, Status: %2","Pull Block — ID: %1, Status: %2"
+"Pull Block — Create failed: %1","Pull Block — Create failed: %1"
 No remote store found for block ID %1,No remote store found for block ID %1
 Fail to update remote block ID %1,Fail to update remote block ID %1
 Overwrite disabled on the remote host %1,Overwrite disabled on the remote host %1
-Update remote block ID %1 successfully ,Update remote block ID %1 successfully
+Update remote block ID %1 successfully,Update remote block ID %1 successfully
 Fail to update remote block ID %1,Fail to update remote block ID %1
 "Creat new remote block ID %1  successfully (ID %1, Local ID %2, Host %3)","Creat new remote block ID %1  successfully (ID %1, Local ID %2, Host %3)"
 Fail to create remote block for ID %1,Fail to create remote block for ID %1
@@ -41,10 +42,13 @@ Page store scope does not match,Page store scope does not match
 No unique remote page found for identifier %1,No unique remote page found for identifier %1
 Pull successfully,Pull successfully
 No remote page exists on host %1,No remote page exists on host %1
+"Cannot get the pages from remote host %1 (no answer or an error, see var/log/cms-sync.log)","Cannot get the pages from remote host %1 (no answer or an error, see var/log/cms-sync.log)"
 Skip - Overwrite disabled,Skip - Overwrite disabled
+Skip - No store view of this block on the remote host,Skip - No store view of this block on the remote host
+Skip - No store view of this page on the remote host,Skip - No store view of this page on the remote host
+Skip - No store view of this widget instance on the remote host,Skip - No store view of this widget instance on the remote host
 "Pull Page — ID: %1, Status: %2","Pull Page — ID: %1, Status: %2"
 Pull Page — Creat: %1,Pull Page — Creat: %1
-Fail to load remote host configs for %1,Fail to load remote host configs for %1
 No remote store found for page ID %1,No remote store found for page ID %1
 Fail to update remote page ID %1 — Reason: %2,Fail to update remote page ID %1 — Reason: %2
 Update remote page ID: %1 successfully,Update remote page ID: %1 successfully
@@ -56,11 +60,11 @@ Fail to load CMS widget content,Fail to load CMS widget content
 Widget store scope does not match,Widget store scope does not match
 No widget instance exists with identifier %1,No widget instance exists with identifier %1
 Widget instance store scope does not match,Widget instance store scope does not match
-No theme found for remote theme code %,No theme found for remote theme code %
+No theme found for remote theme code %1,No theme found for remote theme code %1
 No widget instance exists on remote host %1,No widget instance exists on remote host %1
-Pull Widget ID: %1 || Status: %2.<br>,Pull Widget ID: %1 || Status: %2.<br>
-Pull Widget ID: %1 ||Status: %2.<br>,Pull Widget ID: %1 ||Status: %2.<br>
+"Cannot get the widgets from remote host %1 (no answer or an error, see var/log/cms-sync.log)","Cannot get the widgets from remote host %1 (no answer or an error, see var/log/cms-sync.log)"
 "Pull Widget — ID: %1, Status: %2","Pull Widget — ID: %1, Status: %2"
+"Pull Widget — Create failed: %1","Pull Widget — Create failed: %1"
 No remote store found for widget ID %1,No remote store found for widget ID %1
 Creat new remote widget ID: %1 successfully,Creat new remote widget ID: %1 successfully
 Fail to create new remote widget instance ID: %1 - Reason:%2,Fail to create new remote widget instance ID: %1 - Reason:%2
@@ -105,3 +109,118 @@ Are you sure you want to delete the selected widget(s)?,Are you sure you want to
 Sync items,Sync items
 Sync (Push),Sync (Push)
 Sync (Pull),Sync (Pull)
+Request type/action is invalid,Request type/action is invalid
+The sync request could not be queued: %1,The sync request could not be queued: %1
+"The ""%1"" queue consumer is not started by cron on this server. The request will only be processed once the consumer is started.","The ""%1"" queue consumer is not started by cron on this server. The request will only be processed once the consumer is started."
+ID %1: %2,ID %1: %2
+Pull,Pull
+Push,Push
+CMS Data Sync - %1 all %2 items,CMS Data Sync - %1 all %2 items
+CMS Data Sync - %1 %2 selected %3 item(s),CMS Data Sync - %1 %2 selected %3 item(s)
+Error: %1 %2,Error: %1 %2
+Debug Log,Debug Log
+"If enabled, the API request and response bodies are written to var/log/cms-sync.log. Passwords and tokens are never logged.","If enabled, the API request and response bodies are written to var/log/cms-sync.log. Passwords and tokens are never logged."
+"Push Widget ID: %1, Status: %2","Push Widget ID: %1, Status: %2"
+%1 all %2 items,%1 all %2 items
+Widget,Widget
+Created,Created
+Failed,Failed
+Queued,Queued
+Status,Status
+Title,Title
+Type,Type
+Unknown error,Unknown error
+Store Views,Store Views
+CMS Data Sync,CMS Data Sync
+Configuration,Configuration
+There is no %1 item to sync.,There is no %1 item to sync.
+"Fail to create remote page for my page ID %1 — Reason: %2","Fail to create remote page for my page ID %1 — Reason: %2"
+"Fail to update remote block ID %1 — Reason: %2","Fail to update remote block ID %1 — Reason: %2"
+"Create new remote block ID %1 successfully","Create new remote block ID %1 successfully"
+"Fail to create remote block for my block ID %1 — Reason: %2","Fail to create remote block for my block ID %1 — Reason: %2"
+"Create new remote widget instance ID %1 successfully","Create new remote widget instance ID %1 successfully"
+"Pull Page — Create failed: %1","Pull Page — Create failed: %1"
+"%1 (%2 items, IDs: %3)","%1 (%2 items, IDs: %3)"
+"%1 (%2 times)","%1 (%2 times)"
+Fail to retrieve the remote blocks of identifier %1 from remote host %2,Fail to retrieve the remote blocks of identifier %1 from remote host %2
+Fail to retrieve the remote pages of identifier %1 from remote host %2,Fail to retrieve the remote pages of identifier %1 from remote host %2
+Fail to retrieve the remote widget instances of identifier %1 from remote host %2,Fail to retrieve the remote widget instances of identifier %1 from remote host %2
+Sync History,Sync History
+Sync History (%1),Sync History (%1)
+Sync History Versions per Item,Sync History Versions per Item
+"Before a pull or a received push changes a CMS page, block or widget, its version is kept to be restored from the ""Sync History"" button of its edit screen. This number of versions is kept per item, the oldest are deleted. 0 disables the history.","Before a pull or a received push changes a CMS page, block or widget, its version is kept to be restored from the ""Sync History"" button of its edit screen. This number of versions is kept per item, the oldest are deleted. 0 disables the history."
+"Restore this version? The current content is replaced, and kept in the sync history.","Restore this version? The current content is replaced, and kept in the sync history."
+"Each version is the content before a pull, a push received from the remote host or a restore changed it. Restoring a version replaces the current content, which is kept in this history.","Each version is the content before a pull, a push received from the remote host or a restore changed it. Restoring a version replaces the current content, which is kept in this history."
+Before the pull from %1,Before the pull from %1
+Before a pull,Before a pull
+Before a push received from the remote host,Before a push received from the remote host
+Before a push received from %1,Before a push received from %1
+Before a restore,Before a restore
+Date,Date
+Version,Version
+By,By
+Content,Content
+Action,Action
+(no title),(no title)
+Store Views:,Store Views:
+Restore,Restore
+All Store Views,All Store Views
+This version of the sync history no longer exists.,This version of the sync history no longer exists.
+This version of the sync history cannot be read.,This version of the sync history cannot be read.
+This version of the sync history cannot be restored.,This version of the sync history cannot be restored.
+The CMS block with ID %1 no longer exists.,The CMS block with ID %1 no longer exists.
+The CMS page with ID %1 no longer exists.,The CMS page with ID %1 no longer exists.
+The widget instance with ID %1 no longer exists.,The widget instance with ID %1 no longer exists.
+You are not allowed to restore this version.,You are not allowed to restore this version.
+"The version of %1 ""%2"" (ID %3) is restored.","The version of %1 ""%2"" (ID %3) is restored."
+The version cannot be restored. Please see the log.,The version cannot be restored. Please see the log.
+Block,Block
+Page,Page
+"The sync history is disabled: the current content cannot be kept, so the version is not restored.","The sync history is disabled: the current content cannot be kept, so the version is not restored."
+"The current content cannot be kept in the sync history, so the version is not restored.","The current content cannot be kept in the sync history, so the version is not restored."
+The store views of this version no longer exist.,The store views of this version no longer exist.
+This version is already the current content.,This version is already the current content.
+The versions cannot be loaded. Please try again.,The versions cannot be loaded. Please try again.
+Loading...,Loading...
+This item has no version.,This item has no version.
+Widget: %1,Widget: %1
+CMS Block:,CMS Block:
+"%1 (identifier: %2, ID: %3)","%1 (identifier: %2, ID: %3)"
+%1 (deleted block),%1 (deleted block)
+"Encoded content can only be sent by a user allowed to use CMS Data Sync.","Encoded content can only be sent by a user allowed to use CMS Data Sync."
+"The number of sync history versions must be a whole number of 0 or more.","The number of sync history versions must be a whole number of 0 or more."
+"Cannot get the store views from remote host %1 (no answer or an error, see var/log/cms-sync.log)","Cannot get the store views from remote host %1 (no answer or an error, see var/log/cms-sync.log)"
+"Nothing to pull: ""Overwrite Existing Data"" is disabled, so the selected items are not changed.","Nothing to pull: ""Overwrite Existing Data"" is disabled, so the selected items are not changed."
+"The same sync request is already queued or running. Its result will be shown in System > Action Logs > Bulk Actions.","The same sync request is already queued or running. Its result will be shown in System > Action Logs > Bulk Actions."
+"The sync request has been queued. Its result will be shown in System > Action Logs > Bulk Actions, where the failed items can be retried.","The sync request has been queued. Its result will be shown in System > Action Logs > Bulk Actions, where the failed items can be retried."
+"%1 selected item(s) are already queued or running and were not queued again.","%1 selected item(s) are already queued or running and were not queued again."
+"Not synced: another sync of the same CMS type was running. Please retry.","Not synced: another sync of the same CMS type was running. Please retry."
+"Another sync of the same CMS type is running. Please retry when it is done.","Another sync of the same CMS type is running. Please retry when it is done."
+"The sync stopped with an error: %1","The sync stopped with an error: %1"
+"Invalid CMS sync operation","Invalid CMS sync operation"
+"Created: %1, updated: %2, skipped: %3, failed: %4. Duration: %5 s.","Created: %1, updated: %2, skipped: %3, failed: %4. Duration: %5 s."
+"Another CMS sync request is being queued. Please try again.","Another CMS sync request is being queued. Please try again."
+"The bulk action could not be created.","The bulk action could not be created."
+"The operations could not be queued.","The operations could not be queued."
+"Maximum Items per Bulk Operation","Maximum Items per Bulk Operation"
+"The Mass Action and ""Push All"" are queued as a bulk action of operations of this number of items at most. Their result is shown in System > Action Logs > Bulk Actions, where the failed items of an operation can be retried.","The Mass Action and ""Push All"" are queued as a bulk action of operations of this number of items at most. Their result is shown in System > Action Logs > Bulk Actions, where the failed items of an operation can be retried."
+"Skip Unchanged Items","Skip Unchanged Items"
+"""Pull All"", ""Push All"" and the Mass Action do not sync the items that have the same content on both hosts; they are counted as skipped and their media files are not synced again. The Sync button of an edit screen always syncs its item. The remote host needs CMS Data Sync 1.2.0 or newer, else every item is synced.","""Pull All"", ""Push All"" and the Mass Action do not sync the items that have the same content on both hosts; they are counted as skipped and their media files are not synced again. The Sync button of an edit screen always syncs its item. The remote host needs CMS Data Sync 1.2.0 or newer, else every item is synced."
+"Skip - Unchanged","Skip - Unchanged"
+"Fail to retrieve configuration from remote host %1: %2","Fail to retrieve configuration from remote host %1: %2"
+"no answer, see var/log/cms-sync.log","no answer, see var/log/cms-sync.log"
+"the remote host cannot be reached (%1)","the remote host cannot be reached (%1)"
+"The page has a script tag outside its content: it cannot be pushed","The page has a script tag outside its content: it cannot be pushed"
+"The block has a script tag outside its content: it cannot be pushed","The block has a script tag outside its content: it cannot be pushed"
+"The widget has a script tag outside its parameters: it cannot be pushed","The widget has a script tag outside its parameters: it cannot be pushed"
+"The page content has a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it","The page content has a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it"
+"The block content has a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it","The block content has a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it"
+"The widget parameters have a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it","The widget parameters have a script tag: the remote host %1 needs CMS Data Sync 1.2.0 or newer to receive it"
+"unexpected answer of the remote host","unexpected answer of the remote host"
+"Are you sure you want to sync all?","Are you sure you want to sync all?"
+"Confirmation","Confirmation"
+"The CMS item of the sync history is not valid.","The CMS item of the sync history is not valid."
+"You are not allowed to view the sync history of this item.","You are not allowed to view the sync history of this item."
+"Pull this item from %1? Its content here will be replaced.","Pull this item from %1? Its content here will be replaced."
+"Push this item to %1? Its content on %1 will be replaced.","Push this item to %1? Its content on %1 will be replaced."
+"%1 more messages are only in var/log/cms-sync.log.","%1 more messages are only in var/log/cms-sync.log."

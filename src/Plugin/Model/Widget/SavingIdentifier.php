@@ -23,7 +23,7 @@ class SavingIdentifier
     protected $dataHelper;
 
     /**
-     * Construct
+     * Constructor
      *
      * @param RequestFactory $request
      * @param DataHelper $dataHelper

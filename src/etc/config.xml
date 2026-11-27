@@ -16,6 +16,10 @@
                 <media_type>jpg,jpeg,png,gif</media_type>
                 <remote_media_subdir>media/</remote_media_subdir>
                 <is_overwrite>0</is_overwrite>
+                <items_per_message>30</items_per_message>
+                <skip_unchanged>1</skip_unchanged>
+                <debug_log>0</debug_log>
+                <history_limit>3</history_limit>
             </connection>
         </cms_data_sync>
     </default>
